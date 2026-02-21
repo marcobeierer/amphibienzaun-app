@@ -1,0 +1,61 @@
+{{define "head_base"}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="icon" href="/static/frog-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+{{end}}
+
+{{define "head_with_manifest"}}
+  {{template "head_base" .}}
+  <link rel="manifest" href="/manifest.webmanifest">
+{{end}}
+
+{{define "logout_button"}}
+  <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
+{{end}}
+
+{{define "header_app"}}
+  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
+      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto" hx-boost="true">
+        <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
+        <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
+        {{if eq .SessionRole "admin"}}
+        <a class="{{if eq .ActivePath "/admin/reports"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/reports">Meldungen</a>
+        <a class="{{if eq .ActivePath "/admin/species"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/species">Arten</a>
+        {{end}}
+        {{template "logout_button" .}}
+      </nav>
+    </div>
+  </header>
+{{end}}
+
+{{define "header_admin"}}
+  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="font-serif text-xl font-semibold">Amphibienzaun Admin <span aria-hidden="true">🐸</span></div>
+      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
+        <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
+        <a class="{{if eq .ActivePath "/admin/reports"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/reports">Meldungen</a>
+        <a class="{{if eq .ActivePath "/admin/species"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/species">Arten</a>
+        {{template "logout_button" .}}
+      </nav>
+    </div>
+  </header>
+{{end}}
+
+{{define "header_login"}}
+  <header>
+    <div class="mx-auto flex max-w-6xl px-4 py-3">
+      <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
+    </div>
+  </header>
+{{end}}
+
+{{define "login_error"}}
+  {{if .Error}}<div class="mt-4 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">{{.Error}}</div>{{end}}
+{{end}}

@@ -1,29 +1,10 @@
 <!doctype html>
 <html lang="de-CH">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}}</title>
-  <link rel="icon" href="/static/frog-icon.svg" type="image/svg+xml">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/app.css">
-  <script defer src="/static/app.js"></script>
+  {{template "head_with_manifest" .}}
 </head>
 <body class="app-bg min-h-screen text-stone-900">
-  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
-      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto" hx-boost="true">
-        <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
-        <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
-        {{if eq .SessionRole "admin"}}
-        <a class="btn-secondary" href="/admin/reports">Meldungen</a>
-        <a class="btn-secondary" href="/admin/species">Arten</a>
-        {{end}}
-        <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
-      </nav>
-    </div>
-  </header>
+  {{template "header_app" .}}
   <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
     <section id="offline-upload-section" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4">
         <h2 class="font-serif text-xl font-semibold text-amber-900">Nicht hochgeladene Meldungen</h2>

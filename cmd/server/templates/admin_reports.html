@@ -1,26 +1,10 @@
 <!doctype html>
 <html lang="de-CH">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}}</title>
-  <link rel="icon" href="/static/frog-icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/app.css">
-  <script defer src="/static/app.js"></script>
+  {{template "head_base" .}}
 </head>
 <body class="app-bg min-h-screen text-stone-900" hx-boost="true">
-  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="font-serif text-xl font-semibold">Amphibienzaun Admin <span aria-hidden="true">🐸</span></div>
-      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        <a class="btn-secondary" href="/">Erfassung</a>
-        <a class="btn-secondary" href="/trend">Trend</a>
-        <a class="btn-primary" href="/admin/reports">Meldungen</a>
-        <a class="btn-secondary" href="/admin/species">Arten</a>
-        <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
-      </nav>
-    </div>
-  </header>
+  {{template "header_admin" .}}
   <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
     <section class="panel">
       <h1 class="font-serif text-2xl font-semibold">Meldungen</h1>
