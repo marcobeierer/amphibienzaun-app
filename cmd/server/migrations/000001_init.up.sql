@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS species (
   collect_females INTEGER NOT NULL DEFAULT 1,
   collect_unknown INTEGER NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0,
+  deleted_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS reports (
   reporter_name TEXT NOT NULL,
   other_species_text TEXT,
   notes TEXT,
+  deleted_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -40,7 +42,10 @@ CREATE TABLE IF NOT EXISTS report_species_counts (
 
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
-  role TEXT NOT NULL CHECK (role IN ('form', 'admin')),
+  role TEXT NOT NULL CHECK (role IN ('user', 'admin')),
   created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_reports_deleted_at ON reports (deleted_at);
+CREATE INDEX IF NOT EXISTS idx_species_deleted_at ON species (deleted_at);
