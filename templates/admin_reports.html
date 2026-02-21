@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">Amphibienzaun Admin</div>
+    <nav>
+      <a href="/">Erfassung</a>
+      <a class="active" href="/admin/reports">Meldungen</a>
+      <a href="/admin/species">Arten</a>
+      <form method="post" action="/logout"><button type="submit">Logout</button></form>
+    </nav>
+  </header>
+  <main>
+    <section class="card">
+      <h1>Meldungen</h1>
+      <form method="get" action="/admin/reports" class="grid two">
+        <div>
+          <label for="from">Von</label>
+          <input id="from" name="from" type="date" value="{{.FromDate}}">
+        </div>
+        <div>
+          <label for="to">Bis</label>
+          <input id="to" name="to" type="date" value="{{.ToDate}}">
+        </div>
+        <div class="inline">
+          <button type="submit">Filtern</button>
+          <a class="button" href="/admin/export.csv?from={{.FromDate}}&to={{.ToDate}}">CSV exportieren</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Datum</th>
+            <th>Uhrzeit</th>
+            <th>Zeitraum</th>
+            <th>Meldende Person</th>
+            <th>Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Reports}}
+          <tr>
+            <td>{{.ID}}</td>
+            <td>{{.ReportDate}}</td>
+            <td>{{.ReportTime}}</td>
+            <td>{{.Period}}</td>
+            <td>{{.ReporterName}}</td>
+            <td>
+              <div class="inline">
+                <a class="button" href="/admin/reports/{{.ID}}/edit">Bearbeiten</a>
+                <form method="post" action="/admin/reports/{{.ID}}/delete" onsubmit="return confirm('Meldung wirklich löschen?');">
+                  <button class="danger" type="submit">Löschen</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6">Keine Meldungen gefunden.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
