@@ -28,10 +28,34 @@ Reusable engineering guide for this project type (Go + Templates + HTMX + SQLite
 Recommended layout:
 
 - `cmd/server/main.go`
+- `cmd/server/routes.go`
+- `cmd/server/auth.go`
+- `cmd/server/report_handlers.go`
+- `cmd/server/admin_reports.go`
+- `cmd/server/admin_species.go`
+- `cmd/server/export.go`
+- `cmd/server/pwa.go`
+- `cmd/server/persistence.go`
+- `cmd/server/functions.go`
+- `cmd/server/session.go`, `species.go`, `report.go`, `report_species_count.go`, `view_data.go`
 - `cmd/server/templates/*`
 - `cmd/server/static/*`
 - `cmd/server/migrations/*`
 - `assets/js/*` and `assets/css/*` as build sources
+
+## 2.1) Refactoring and naming conventions (Go)
+
+- Keep handlers and methods grouped by domain in separate files (auth/report/admin/export/pwa/persistence).
+- Keep struct declarations in dedicated files where useful (one file per struct in `cmd/server/*`).
+- Receiver naming convention for methods:
+  - always use `qq` for `*App` receivers
+- HTTP parameter naming convention:
+  - `rw` for `http.ResponseWriter`
+  - `req` for `*http.Request`
+- Keep package-level helper functions in one place:
+  - plain (non-method) functions live in `cmd/server/functions.go`
+  - examples: parsing helpers, redirect helpers, slug/token helpers, migration bootstrap, seed bootstrap
+- `main.go` should stay focused on startup/bootstrap only.
 
 ## 3) Runtime embedding (single-binary deployment)
 
