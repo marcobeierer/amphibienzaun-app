@@ -13,7 +13,7 @@
 {{end}}
 
 {{define "logout_button"}}
-  <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
+  <form method="post" action="/logout"><button class="btn-logout" type="submit">Logout</button></form>
 {{end}}
 
 {{define "header_app"}}
@@ -26,6 +26,7 @@
         {{if eq .SessionRole "admin"}}
         <a class="{{if eq .ActivePath "/admin/reports"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/reports">Meldungen</a>
         <a class="{{if eq .ActivePath "/admin/species"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/species">Arten</a>
+        <a class="btn-secondary" href="/admin/database.sqlite3" hx-boost="false">DB herunterladen</a>
         {{end}}
         {{template "logout_button" .}}
       </nav>
@@ -51,7 +52,7 @@
 
 {{define "header_login"}}
   <header>
-    <div class="mx-auto flex max-w-6xl px-4 py-3">
+    <div class="mx-auto flex max-w-6xl justify-center px-4 py-3 text-center">
       <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
     </div>
   </header>

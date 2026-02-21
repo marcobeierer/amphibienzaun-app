@@ -24,7 +24,7 @@ func (qq *App) handleDatabaseDownload(rw http.ResponseWriter, req *http.Request)
 		return
 	}
 
-	filename := fmt.Sprintf("%s_%s.sqlite3", slugify(qq.siteName), time.Now().In(qq.tz).Format("2006-01-02"))
+	filename := fmt.Sprintf("%s_%s.sqlite3", time.Now().In(qq.tz).Format("2006-01-02"), slugify(qq.siteName))
 	rw.Header().Set("Content-Type", "application/octet-stream")
 	rw.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, filename))
 	http.ServeContent(rw, req, filename, stat.ModTime(), file)

@@ -54,7 +54,8 @@ textarea.input {
 
 .btn-primary,
 .btn-secondary,
-.btn-danger {
+.btn-danger,
+.btn-logout {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
@@ -67,7 +68,8 @@ textarea.input {
 
 .btn-primary:hover,
 .btn-secondary:hover,
-.btn-danger:hover {
+.btn-danger:hover,
+.btn-logout:hover {
   transform: translateY(-1px);
 }
 
@@ -87,6 +89,12 @@ textarea.input {
   border: 1px solid rgb(244 114 182);
   background: rgb(255 236 241);
   color: rgb(157 23 77);
+}
+
+.btn-logout {
+  border: 1px solid rgb(146 64 14);
+  background: rgb(255 247 237);
+  color: rgb(124 45 18);
 }
 
 .snackbar {
