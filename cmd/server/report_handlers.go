@@ -26,6 +26,7 @@ func (qq *App) handleReportForm(rw http.ResponseWriter, req *http.Request) {
 	}
 	qq.render(rw, "report_form.html", ViewData{
 		Title:       "Amphibien erfassen",
+		SiteName:    qq.siteName,
 		SessionRole: session.Role,
 		NowDate:     now.Format("2006-01-02"),
 		NowTime:     now.Format("15:04"),

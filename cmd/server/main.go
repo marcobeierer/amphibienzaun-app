@@ -30,6 +30,7 @@ type App struct {
 	staticHandler http.Handler
 	formPassword  string
 	adminPassword string
+	siteName      string
 	tz            *time.Location
 	cookieSecure  bool
 }
@@ -39,6 +40,11 @@ func main() {
 	adminPassword := strings.TrimSpace(os.Getenv("ADMIN_PASSWORD"))
 	if formPassword == "" || adminPassword == "" {
 		log.Fatal("FORM_PASSWORD und ADMIN_PASSWORD müssen gesetzt sein")
+	}
+
+	siteName := strings.TrimSpace(os.Getenv("SITE_NAME"))
+	if siteName == "" {
+		siteName = "Eigen Spiez"
 	}
 
 	tz, err := time.LoadLocation("Europe/Zurich")
@@ -84,6 +90,7 @@ func main() {
 		staticHandler: http.StripPrefix("/static/", http.FileServer(http.FS(staticFS))),
 		formPassword:  formPassword,
 		adminPassword: adminPassword,
+		siteName:      siteName,
 		tz:            tz,
 		cookieSecure:  strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SECURE")), "true"),
 	}

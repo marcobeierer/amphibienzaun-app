@@ -2,6 +2,7 @@ package main
 
 type ViewData struct {
 	Title          string
+	SiteName       string
 	SessionRole    string
 	Error          string
 	Message        string
@@ -23,32 +24,40 @@ type ViewData struct {
 	ActivePath     string
 	AdditionalHint string
 	TrendChart     AmphibianTrendChart
-	ChartMode      string
+	TrendValue     string
+	TrendSpecies   []AmphibianTrendSpeciesFilter
 }
 
-type AmphibianTrendTotal struct {
-	ReportDate string
-	Pairs      int
-	Males      int
-	Females    int
-	Unknown    int
+type AmphibianTrendSpeciesTotal struct {
+	SpeciesID   int64
+	SpeciesName string
+	ReportDate  string
+	Pairs       int
+	Males       int
+	Females     int
+	Unknown     int
+}
+
+type AmphibianTrendSpeciesFilter struct {
+	ID       int64
+	Name     string
+	Selected bool
 }
 
 type AmphibianTrendChart struct {
-	Width          int
-	Height         int
-	PlotLeft       int
-	PlotRight      int
-	PlotTop        int
-	PlotBottom     int
-	PolylinePoints string
-	MaxTotal       int
-	TotalReports   int
-	TotalFound     int
-	FirstDateCH    string
-	LastDateCH     string
-	ModeLabel      string
-	Points         []AmphibianTrendChartPoint
+	Width        int
+	Height       int
+	PlotLeft     int
+	PlotRight    int
+	PlotTop      int
+	PlotBottom   int
+	MaxTotal     int
+	TotalReports int
+	TotalFound   int
+	FirstDateCH  string
+	LastDateCH   string
+	ModeLabel    string
+	Lines        []AmphibianTrendChartLine
 }
 
 type AmphibianTrendChartPoint struct {
@@ -56,4 +65,13 @@ type AmphibianTrendChartPoint struct {
 	Total  int
 	X      int
 	Y      int
+}
+
+type AmphibianTrendChartLine struct {
+	SpeciesID      int64
+	SpeciesName    string
+	Color          string
+	PolylinePoints string
+	Points         []AmphibianTrendChartPoint
+	Visible        bool
 }

@@ -111,17 +111,20 @@ func (qq *App) getReportWithCounts(ctx context.Context, id int64) (Report, map[i
 	return rep, counts, rows.Err()
 }
 
-func (qq *App) listAmphibianTotalsByDate(ctx context.Context, fromDate, toDate string) ([]AmphibianTrendTotal, error) {
+func (qq *App) listAmphibianTotalsByDate(ctx context.Context, fromDate, toDate string) ([]AmphibianTrendSpeciesTotal, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 
-	query := `SELECT r.report_date,
+	query := `SELECT c.species_id,
+		COALESCE(s.name, ''),
+		r.report_date,
 		COALESCE(SUM(COALESCE(c.pairs_count, 0)), 0) AS pairs_found,
 		COALESCE(SUM(COALESCE(c.males_count, 0)), 0) AS males_found,
 		COALESCE(SUM(COALESCE(c.females_count, 0)), 0) AS females_found,
 		COALESCE(SUM(COALESCE(c.unknown_count, 0)), 0) AS unknown_found
 		FROM reports r
-		LEFT JOIN report_species_counts c ON c.report_id = r.id
+		JOIN report_species_counts c ON c.report_id = r.id
+		LEFT JOIN species s ON s.id = c.species_id
 		WHERE r.deleted_at IS NULL`
 	args := []any{}
 	if fromDate != "" {
@@ -132,7 +135,7 @@ func (qq *App) listAmphibianTotalsByDate(ctx context.Context, fromDate, toDate s
 		query += " AND r.report_date <= ?"
 		args = append(args, toDate)
 	}
-	query += " GROUP BY r.report_date ORDER BY r.report_date ASC"
+	query += " GROUP BY c.species_id, s.name, r.report_date ORDER BY r.report_date ASC, s.sort_order ASC, s.name ASC"
 
 	rows, err := qq.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -140,10 +143,10 @@ func (qq *App) listAmphibianTotalsByDate(ctx context.Context, fromDate, toDate s
 	}
 	defer rows.Close()
 
-	totals := make([]AmphibianTrendTotal, 0)
+	totals := make([]AmphibianTrendSpeciesTotal, 0)
 	for rows.Next() {
-		var item AmphibianTrendTotal
-		if err := rows.Scan(&item.ReportDate, &item.Pairs, &item.Males, &item.Females, &item.Unknown); err != nil {
+		var item AmphibianTrendSpeciesTotal
+		if err := rows.Scan(&item.SpeciesID, &item.SpeciesName, &item.ReportDate, &item.Pairs, &item.Males, &item.Females, &item.Unknown); err != nil {
 			return nil, err
 		}
 		totals = append(totals, item)

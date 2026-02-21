@@ -17,7 +17,6 @@ func (qq *App) handleAdminHome(rw http.ResponseWriter, req *http.Request) {
 func (qq *App) handleAdminReports(rw http.ResponseWriter, req *http.Request) {
 	fromDate := strings.TrimSpace(req.URL.Query().Get("from"))
 	toDate := strings.TrimSpace(req.URL.Query().Get("to"))
-	chartMode := normalizeChartMode(req.URL.Query().Get("chart_mode"))
 
 	reports, err := qq.listReports(req.Context(), fromDate, toDate, false)
 	if err != nil {
@@ -31,13 +30,6 @@ func (qq *App) handleAdminReports(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	trendTotals, err := qq.listAmphibianTotalsByDate(req.Context(), fromDate, toDate)
-	if err != nil {
-		http.Error(rw, "Trenddaten konnten nicht geladen werden", http.StatusInternalServerError)
-		return
-	}
-	trendChart := buildAmphibianTrendChart(trendTotals, chartMode)
-
 	qq.render(rw, "admin_reports.html", ViewData{
 		Title:          "Meldungen",
 		SessionRole:    "admin",
@@ -46,8 +38,6 @@ func (qq *App) handleAdminReports(rw http.ResponseWriter, req *http.Request) {
 		FromDate:       fromDate,
 		ToDate:         toDate,
 		ActivePath:     "/admin/reports",
-		TrendChart:     trendChart,
-		ChartMode:      chartMode,
 	})
 }
 

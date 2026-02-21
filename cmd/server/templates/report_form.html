@@ -13,7 +13,8 @@
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
       <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
       <nav class="flex flex-wrap items-center gap-2" hx-boost="true">
-        <a class="btn-primary" href="/">Erfassung</a>
+        <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
+        <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
         {{if eq .SessionRole "admin"}}
         <a class="btn-secondary" href="/admin/reports">Meldungen</a>
         <a class="btn-secondary" href="/admin/species">Arten</a>
@@ -25,7 +26,7 @@
   <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
     <section class="panel">
       <h1 class="font-serif text-2xl font-semibold">Amphibien erfassen</h1>
-      <p class="mt-1 text-sm text-stone-600">Erhebungsblatt für den Amphibienzaun (Standort Eigen Spiez).</p>
+      <p class="mt-1 text-sm text-stone-600">Erhebungsblatt für den Amphibienzaun (Standort {{.SiteName}}).</p>
       <section id="offline-upload-section" class="mt-4 hidden rounded-xl border border-amber-300 bg-amber-50 p-4">
         <h2 class="font-serif text-xl font-semibold text-amber-900">Nicht hochgeladene Meldungen</h2>
         <p class="mt-1 text-sm text-amber-800">Diese Meldungen sind lokal gespeichert und wegen fehlender Internetverbindung noch nicht auf dem Server.</p>

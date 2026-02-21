@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -90,30 +91,66 @@ func formatDateCH(raw string) string {
 	return t.Format("02.01.2006")
 }
 
-func normalizeChartMode(raw string) string {
+func normalizeTrendValue(raw string) string {
 	switch strings.TrimSpace(raw) {
-	case "individuals":
-		return "individuals"
-	case "pairs_as_two":
-		return "pairs_as_two"
+	case "pairs":
+		return "pairs"
+	case "males":
+		return "males"
+	case "females":
+		return "females"
+	case "unknown":
+		return "unknown"
 	default:
-		return "counted"
+		return "all"
 	}
 }
 
-func chartModeLabel(mode string) string {
+func trendValueLabel(value string) string {
+	labels := map[string]string{
+		"all":     "Alle (Paare als 2 Tiere)",
+		"pairs":   "Paare",
+		"males":   "Männchen (inkl. Anteil aus Paaren)",
+		"females": "Weibchen (inkl. Anteil aus Paaren)",
+		"unknown": "Unbestimmt",
+	}
+	return labels[normalizeTrendValue(value)]
+}
+
+func trendMetricValue(item AmphibianTrendSpeciesTotal, value string) int {
+	mode := normalizeTrendValue(value)
 	switch mode {
-	case "individuals":
-		return "nur Einzeltiere (Männchen + Weibchen + Unbestimmt)"
-	case "pairs_as_two":
-		return "Paare als 2 Tiere"
+	case "pairs":
+		return item.Pairs
+	case "males":
+		return item.Males + item.Pairs
+	case "females":
+		return item.Females + item.Pairs
+	case "unknown":
+		return item.Unknown
 	default:
-		return "alle erfassten Felder"
+		return (item.Pairs * 2) + item.Males + item.Females + item.Unknown
 	}
 }
 
-func buildAmphibianTrendChart(totals []AmphibianTrendTotal, mode string) AmphibianTrendChart {
-	mode = normalizeChartMode(mode)
+func chartLineColor(index int) string {
+	colors := []string{
+		"rgb(21 128 61)",
+		"rgb(194 65 12)",
+		"rgb(37 99 235)",
+		"rgb(168 85 247)",
+		"rgb(15 118 110)",
+		"rgb(219 39 119)",
+		"rgb(161 98 7)",
+	}
+	if index < 0 {
+		index = 0
+	}
+	return colors[index%len(colors)]
+}
+
+func buildAmphibianTrendChart(species []Species, totals []AmphibianTrendSpeciesTotal, selected map[int64]bool, valueMode string) AmphibianTrendChart {
+	valueMode = normalizeTrendValue(valueMode)
 	chart := AmphibianTrendChart{
 		Width:      960,
 		Height:     280,
@@ -121,67 +158,165 @@ func buildAmphibianTrendChart(totals []AmphibianTrendTotal, mode string) Amphibi
 		PlotRight:  940,
 		PlotTop:    20,
 		PlotBottom: 244,
-		ModeLabel:  chartModeLabel(mode),
+		ModeLabel:  trendValueLabel(valueMode),
 	}
-	if len(totals) == 0 {
+	if len(species) == 0 || len(totals) == 0 {
+		return chart
+	}
+
+	dateSet := make(map[string]struct{})
+	valuesBySpecies := make(map[int64]map[string]int)
+	for _, item := range totals {
+		dateSet[item.ReportDate] = struct{}{}
+		if _, ok := valuesBySpecies[item.SpeciesID]; !ok {
+			valuesBySpecies[item.SpeciesID] = make(map[string]int)
+		}
+		valuesBySpecies[item.SpeciesID][item.ReportDate] += trendMetricValue(item, valueMode)
+	}
+
+	dates := make([]string, 0, len(dateSet))
+	for reportDate := range dateSet {
+		dates = append(dates, reportDate)
+	}
+	slices.Sort(dates)
+	if len(dates) == 0 {
 		return chart
 	}
 
 	maxTotal := 0
-	sumTotal := 0
-	dayTotals := make([]int, 0, len(totals))
-	for _, item := range totals {
-		dayTotal := item.Pairs + item.Males + item.Females + item.Unknown
-		if mode == "individuals" {
-			dayTotal = item.Males + item.Females + item.Unknown
+	totalFound := 0
+	visibleCount := 0
+	series := make([][]int, 0, len(species))
+	for _, sp := range species {
+		lineValues := make([]int, 0, len(dates))
+		sumLine := 0
+		for _, reportDate := range dates {
+			value := valuesBySpecies[sp.ID][reportDate]
+			lineValues = append(lineValues, value)
+			sumLine += value
+			if selected[sp.ID] && value > maxTotal {
+				maxTotal = value
+			}
 		}
-		if mode == "pairs_as_two" {
-			dayTotal = (item.Pairs * 2) + item.Males + item.Females + item.Unknown
+		if selected[sp.ID] {
+			totalFound += sumLine
+			visibleCount++
 		}
-		dayTotals = append(dayTotals, dayTotal)
-		sumTotal += dayTotal
-		if dayTotal > maxTotal {
-			maxTotal = dayTotal
-		}
+		series = append(series, lineValues)
+	}
+
+	if visibleCount == 0 {
+		return chart
 	}
 
 	plotWidth := chart.PlotRight - chart.PlotLeft
 	plotHeight := chart.PlotBottom - chart.PlotTop
-	points := make([]AmphibianTrendChartPoint, 0, len(totals))
-	polyParts := make([]string, 0, len(totals))
+	lines := make([]AmphibianTrendChartLine, 0, len(species))
 
-	for idx, item := range totals {
-		dayTotal := dayTotals[idx]
-		x := chart.PlotLeft
-		if len(totals) > 1 {
-			x = chart.PlotLeft + (idx*plotWidth)/(len(totals)-1)
-		} else {
-			x = chart.PlotLeft + plotWidth/2
+	for idx, sp := range species {
+		line := AmphibianTrendChartLine{
+			SpeciesID:   sp.ID,
+			SpeciesName: sp.Name,
+			Color:       chartLineColor(idx),
+			Visible:     selected[sp.ID],
+		}
+		if !line.Visible {
+			lines = append(lines, line)
+			continue
 		}
 
-		y := chart.PlotBottom
-		if maxTotal > 0 {
-			y = chart.PlotBottom - (dayTotal*plotHeight)/maxTotal
-		}
+		polyParts := make([]string, 0, len(dates))
+		points := make([]AmphibianTrendChartPoint, 0, len(dates))
+		for dayIdx, reportDate := range dates {
+			total := series[idx][dayIdx]
+			x := chart.PlotLeft
+			if len(dates) > 1 {
+				x = chart.PlotLeft + (dayIdx*plotWidth)/(len(dates)-1)
+			} else {
+				x = chart.PlotLeft + plotWidth/2
+			}
 
-		point := AmphibianTrendChartPoint{
-			DateCH: formatDateCH(item.ReportDate),
-			Total:  dayTotal,
-			X:      x,
-			Y:      y,
+			y := chart.PlotBottom
+			if maxTotal > 0 {
+				y = chart.PlotBottom - (total*plotHeight)/maxTotal
+			}
+
+			points = append(points, AmphibianTrendChartPoint{
+				DateCH: formatDateCH(reportDate),
+				Total:  total,
+				X:      x,
+				Y:      y,
+			})
+			polyParts = append(polyParts, fmt.Sprintf("%d,%d", x, y))
 		}
-		points = append(points, point)
-		polyParts = append(polyParts, fmt.Sprintf("%d,%d", x, y))
+		line.Points = points
+		line.PolylinePoints = strings.Join(polyParts, " ")
+		lines = append(lines, line)
 	}
 
-	chart.Points = points
-	chart.PolylinePoints = strings.Join(polyParts, " ")
+	chart.Lines = lines
 	chart.MaxTotal = maxTotal
-	chart.TotalReports = len(totals)
-	chart.TotalFound = sumTotal
-	chart.FirstDateCH = points[0].DateCH
-	chart.LastDateCH = points[len(points)-1].DateCH
+	chart.TotalReports = len(dates)
+	chart.TotalFound = totalFound
+	chart.FirstDateCH = formatDateCH(dates[0])
+	chart.LastDateCH = formatDateCH(dates[len(dates)-1])
 	return chart
+}
+
+func parseTrendSpeciesIDs(rawValues []string, species []Species) map[int64]bool {
+	allowed := make(map[int64]bool, len(species))
+	for _, sp := range species {
+		allowed[sp.ID] = true
+	}
+
+	selected := make(map[int64]bool, len(species))
+	for _, raw := range rawValues {
+		id, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if err != nil {
+			continue
+		}
+		if allowed[id] {
+			selected[id] = true
+		}
+	}
+
+	if len(selected) == 0 {
+		for _, sp := range species {
+			selected[sp.ID] = true
+		}
+	}
+
+	return selected
+}
+
+func buildTrendSpeciesFilters(species []Species, selected map[int64]bool) []AmphibianTrendSpeciesFilter {
+	filters := make([]AmphibianTrendSpeciesFilter, 0, len(species))
+	for _, sp := range species {
+		filters = append(filters, AmphibianTrendSpeciesFilter{
+			ID:       sp.ID,
+			Name:     sp.Name,
+			Selected: selected[sp.ID],
+		})
+	}
+	return filters
+}
+
+func toggleTrendSpecies(selected map[int64]bool, allSpecies []Species, speciesID int64) {
+	if !selected[speciesID] {
+		selected[speciesID] = true
+		return
+	}
+
+	selectedCount := 0
+	for _, sp := range allSpecies {
+		if selected[sp.ID] {
+			selectedCount++
+		}
+	}
+	if selectedCount <= 1 {
+		return
+	}
+	delete(selected, speciesID)
 }
 
 func randomToken(size int) (string, error) {

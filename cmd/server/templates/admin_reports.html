@@ -13,6 +13,7 @@
       <div class="font-serif text-xl font-semibold">Amphibienzaun Admin <span aria-hidden="true">🐸</span></div>
       <nav class="flex flex-wrap items-center gap-2">
         <a class="btn-secondary" href="/">Erfassung</a>
+        <a class="btn-secondary" href="/trend">Trend</a>
         <a class="btn-primary" href="/admin/reports">Meldungen</a>
         <a class="btn-secondary" href="/admin/species">Arten</a>
         <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
@@ -22,7 +23,7 @@
   <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
     <section class="panel">
       <h1 class="font-serif text-2xl font-semibold">Meldungen</h1>
-      <form method="get" action="/admin/reports" class="mt-3 grid gap-3 sm:grid-cols-3">
+      <form method="get" action="/admin/reports" class="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
           <label class="mb-1 block text-sm font-medium" for="from">Von</label>
           <input class="input" id="from" name="from" type="date" value="{{.FromDate}}">
@@ -31,48 +32,11 @@
           <label class="mb-1 block text-sm font-medium" for="to">Bis</label>
           <input class="input" id="to" name="to" type="date" value="{{.ToDate}}">
         </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="chart_mode">Diagrammwert</label>
-          <select class="input" id="chart_mode" name="chart_mode">
-            <option value="counted" {{if eq .ChartMode "counted"}}selected{{end}}>Alle Felder zählen</option>
-            <option value="individuals" {{if eq .ChartMode "individuals"}}selected{{end}}>Nur Einzeltiere</option>
-            <option value="pairs_as_two" {{if eq .ChartMode "pairs_as_two"}}selected{{end}}>Paare als 2 Tiere</option>
-          </select>
-        </div>
-        <div class="flex flex-wrap gap-2 sm:col-span-3">
+        <div class="flex flex-wrap gap-2 sm:col-span-2">
           <button class="btn-primary" type="submit">Filtern</button>
           <a class="btn-secondary" href="/admin/export.csv?from={{.FromDate}}&to={{.ToDate}}" hx-boost="false">CSV exportieren</a>
         </div>
       </form>
-    </section>
-
-    <section class="panel">
-      <details>
-        <summary class="cursor-pointer font-medium text-stone-800">Gefundene Amphibien über Zeit anzeigen</summary>
-        <div class="mt-4 space-y-3">
-          {{if .TrendChart.Points}}
-          <p class="text-sm text-stone-600">{{.TrendChart.TotalFound}} Funde in {{.TrendChart.TotalReports}} Tagen ({{.TrendChart.FirstDateCH}} bis {{.TrendChart.LastDateCH}}).</p>
-          <p class="text-sm text-stone-600">Messwert: {{.TrendChart.ModeLabel}}.</p>
-          <div class="overflow-x-auto rounded-xl border border-stone-200 bg-stone-50 p-2">
-            <svg viewBox="0 0 {{.TrendChart.Width}} {{.TrendChart.Height}}" role="img" aria-label="Trend gefundener Amphibien" class="h-72 min-w-[42rem] w-full">
-              <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotBottom}}" x2="{{.TrendChart.PlotRight}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
-              <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotTop}}" x2="{{.TrendChart.PlotLeft}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
-              <polyline points="{{.TrendChart.PolylinePoints}}" fill="none" stroke="rgb(21 128 61)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
-              {{range .TrendChart.Points}}
-              <circle cx="{{.X}}" cy="{{.Y}}" r="4" fill="rgb(22 163 74)">
-                <title>{{.DateCH}}: {{.Total}}</title>
-              </circle>
-              {{end}}
-              <text x="{{.TrendChart.PlotLeft}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="start" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.FirstDateCH}}</text>
-              <text x="{{.TrendChart.PlotRight}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="end" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.LastDateCH}}</text>
-              <text x="{{.TrendChart.PlotLeft}}" y="12" text-anchor="start" fill="rgb(87 83 78)" font-size="12">Max: {{.TrendChart.MaxTotal}}</text>
-            </svg>
-          </div>
-          {{else}}
-          <p class="text-sm text-stone-600">Für den gewählten Zeitraum sind keine Meldungen vorhanden.</p>
-          {{end}}
-        </div>
-      </details>
     </section>
 
     <section class="panel overflow-x-auto">

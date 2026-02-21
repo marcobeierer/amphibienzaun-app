@@ -253,8 +253,66 @@ function initOfflineSupport() {
   renderOfflineReports();
 }
 
+function initTrendTooltips(root = document) {
+  const charts = root.querySelectorAll ? root.querySelectorAll("[data-trend-chart]") : [];
+  charts.forEach((chart) => {
+    if (chart.dataset.tooltipBound === "1") return;
+
+    const tooltip = chart.querySelector("[data-trend-tooltip]");
+    if (!tooltip) return;
+
+    const hideTooltip = () => {
+      tooltip.classList.add("hidden");
+    };
+
+    const positionTooltip = (x, y) => {
+      const rect = chart.getBoundingClientRect();
+      const offsetX = x - rect.left + 12;
+      const offsetY = y - rect.top - 12;
+      const maxLeft = Math.max(4, rect.width - tooltip.offsetWidth - 4);
+      const left = Math.min(maxLeft, Math.max(4, offsetX));
+      const top = Math.max(4, offsetY - tooltip.offsetHeight);
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    };
+
+    const showTooltip = (point, x, y) => {
+      const species = point.dataset.species || "";
+      const date = point.dataset.date || "";
+      const value = point.dataset.value || "0";
+      tooltip.textContent = `${species} - ${date}: ${value}`;
+      tooltip.classList.remove("hidden");
+      positionTooltip(x, y);
+    };
+
+    chart.addEventListener("pointermove", (event) => {
+      const point = event.target.closest("[data-chart-point]");
+      if (!point || !chart.contains(point)) {
+        hideTooltip();
+        return;
+      }
+      showTooltip(point, event.clientX, event.clientY);
+    });
+
+    chart.addEventListener("pointerleave", hideTooltip);
+
+    chart.addEventListener("focusin", (event) => {
+      const point = event.target.closest("[data-chart-point]");
+      if (!point || !chart.contains(point)) return;
+
+      const rect = point.getBoundingClientRect();
+      showTooltip(point, rect.left + rect.width / 2, rect.top);
+    });
+
+    chart.addEventListener("focusout", hideTooltip);
+    chart.dataset.tooltipBound = "1";
+  });
+}
+
 htmx.onLoad(initOfflineSupport);
+htmx.onLoad(initTrendTooltips);
 initOfflineSupport();
+initTrendTooltips();
 
 const snackbar = document.querySelector(".snackbar");
 if (snackbar) {

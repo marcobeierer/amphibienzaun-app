@@ -10,6 +10,7 @@ import (
 func (qq *App) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /", qq.requireFormOrAdmin(qq.handleReportForm))
 	mux.HandleFunc("POST /reports", qq.requireFormOrAdmin(qq.handleCreateReport))
+	mux.HandleFunc("GET /trend", qq.requireFormOrAdmin(qq.handleTrendPage))
 
 	mux.HandleFunc("GET /login", qq.handleFormLoginPage)
 	mux.HandleFunc("POST /login", qq.handleFormLogin)
