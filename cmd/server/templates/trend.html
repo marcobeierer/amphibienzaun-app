@@ -11,9 +11,9 @@
 </head>
 <body class="app-bg min-h-screen text-stone-900">
   <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
-      <nav class="flex flex-wrap items-center gap-2" hx-boost="true">
+      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto" hx-boost="true">
         <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
         <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
         {{if eq .SessionRole "admin"}}

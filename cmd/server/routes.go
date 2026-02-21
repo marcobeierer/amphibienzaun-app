@@ -81,7 +81,7 @@ func (qq *App) withSessionCleanup(next http.Handler) http.Handler {
 func (qq *App) requireFormOrAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(rw http.ResponseWriter, req *http.Request) {
 		session := qq.currentSession(req)
-		if session == nil || (session.Role != "form" && session.Role != "admin") {
+		if session == nil || (session.Role != "user" && session.Role != "admin") {
 			redirect(rw, req, "/login")
 			return
 		}

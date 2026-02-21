@@ -32,7 +32,7 @@ Die Webanwendung erfasst Amphibienfunde an einem einzelnen Amphibienzaun und ste
 
 Autorisierung:
 
-- Formularrouten akzeptieren `form`- oder `admin`-Session.
+- Formularrouten akzeptieren `user`- oder `admin`-Session.
 - Adminrouten akzeptieren nur `admin`-Session.
 
 Hinweis: Die Rollen werden ausschliesslich über Passwort und Session getrennt, weiterhin ohne Benutzerverwaltung.
@@ -186,17 +186,17 @@ Fallback (falls Zeit knapp):
 `sessions` (optional, falls serverseitige Sessions)
 
 - `id` TEXT PK
-- `role` TEXT NOT NULL CHECK (`form`,`admin`)
+- `role` TEXT NOT NULL CHECK (`user`,`admin`)
 - `created_at` TEXT NOT NULL
 - `expires_at` TEXT NOT NULL
 
 ## 7. Seiten und Routen (V1)
 
 - `GET /login` Login-Seite Formularerhebung
-- `POST /login` Formular-Passwort prüfen, `form`-Session setzen
+- `POST /login` Formular-Passwort prüfen, `user`-Session setzen
 - `GET /admin/login` Login-Seite Admin
 - `POST /admin/login` Admin-Passwort prüfen, `admin`-Session setzen
-- `POST /logout` Session beenden (`form`/`admin`)
+- `POST /logout` Session beenden (`user`/`admin`)
 - `GET /` Erfassungsformular
 - `POST /reports` Meldung speichern
 - `GET /admin` Admin-Start/Liste

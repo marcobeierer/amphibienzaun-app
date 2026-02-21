@@ -25,7 +25,7 @@ func (qq *App) handleFormLogin(rw http.ResponseWriter, req *http.Request) {
 		qq.render(rw, "login_form.html", ViewData{Title: "Login Formular", Error: "Passwort ist nicht korrekt.", ActivePath: "/login"})
 		return
 	}
-	if err := qq.createSession(rw, "form"); err != nil {
+	if err := qq.createSession(rw, "user"); err != nil {
 		http.Error(rw, "Session konnte nicht erstellt werden", http.StatusInternalServerError)
 		return
 	}

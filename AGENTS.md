@@ -84,9 +84,9 @@ Key rules:
   - `FORM_PASSWORD`
   - `ADMIN_PASSWORD`
 - Password checks are case-insensitive.
-- Session cookie identifies role (`form` or `admin`).
+- Session cookie identifies role (`user` or `admin`).
 - Access policy:
-  - form routes: `form` or `admin`
+- form routes: `user` or `admin`
   - admin routes: `admin` only
 - Cookie hardening:
   - `HttpOnly`
@@ -103,6 +103,7 @@ Key rules:
 ## 6) HTMX conventions
 
 - Prefer HTMX for all AJAX interactions and boosted navigation.
+- Prefer HTMX/AJAX partial updates over full page reloads whenever feasible.
 - Use `hx-boost="true"` on admin pages for link/form AJAX.
 - For non-HTML downloads (CSV), disable boost on the link (`hx-boost="false"`).
 - For redirects from HTMX requests, respond with `HX-Redirect`.

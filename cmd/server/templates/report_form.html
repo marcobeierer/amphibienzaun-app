@@ -11,9 +11,9 @@
 </head>
 <body class="app-bg min-h-screen text-stone-900">
   <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+    <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
-      <nav class="flex flex-wrap items-center gap-2" hx-boost="true">
+      <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto" hx-boost="true">
         <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
         <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
         {{if eq .SessionRole "admin"}}
@@ -59,25 +59,25 @@
           </div>
           <div class="grid gap-3 sm:grid-cols-2">
             <div>
+              <label class="mb-1 block text-sm font-medium" for="reporter_name">Meldende Person</label>
+              <input class="input" id="reporter_name" name="reporter_name" type="text" required>
+            </div>
+            <div>
               <label class="mb-1 block text-sm font-medium" for="report_date">Datum</label>
               <input class="input" id="report_date" name="report_date" type="date" value="{{.NowDate}}" required>
             </div>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
             <div>
               <label class="mb-1 block text-sm font-medium" for="report_time">Uhrzeit</label>
               <input class="input" id="report_time" name="report_time" type="time" value="{{.NowTime}}" required>
             </div>
-          </div>
-          <div class="grid gap-3 sm:grid-cols-2">
             <div>
               <label class="mb-1 block text-sm font-medium" for="period">Morgens oder Abends</label>
               <select class="input" id="period" name="period" required>
                 <option value="Morgens">Morgens</option>
                 <option value="Abends">Abends</option>
               </select>
-            </div>
-            <div>
-              <label class="mb-1 block text-sm font-medium" for="reporter_name">Meldende Person</label>
-              <input class="input" id="reporter_name" name="reporter_name" type="text" required>
             </div>
           </div>
         </section>
