@@ -1,5 +1,7 @@
 package main
 
+import "time"
+
 type Report struct {
 	ID               int64
 	ReportDate       string
@@ -11,4 +13,12 @@ type Report struct {
 	CreatedAt        string
 	UpdatedAt        string
 	DeletedAt        string
+}
+
+func (qq Report) DateCH() string {
+	t, err := time.Parse("2006-01-02", qq.ReportDate)
+	if err != nil {
+		return qq.ReportDate
+	}
+	return t.Format("02.01.2006")
 }

@@ -13,7 +13,9 @@ import (
 	"time"
 
 	gmigrate "github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func isHTMX(req *http.Request) bool {

@@ -15,3 +15,13 @@ document.body.addEventListener("htmx:beforeRequest", () => {
 document.body.addEventListener("htmx:afterRequest", () => {
   document.body.classList.remove("cursor-progress");
 });
+
+const snackbar = document.querySelector(".snackbar");
+if (snackbar) {
+  window.setTimeout(() => {
+    snackbar.classList.add("snackbar-hide");
+    window.setTimeout(() => {
+      snackbar.remove();
+    }, 240);
+  }, 5000);
+}

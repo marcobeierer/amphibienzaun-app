@@ -21,11 +21,25 @@ func (qq *App) handleSpeciesPage(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
+	message := ""
+	success := strings.TrimSpace(req.URL.Query().Get("success"))
+	switch success {
+	case "created":
+		message = "Art wurde gespeichert."
+	case "updated":
+		message = "Art wurde aktualisiert."
+	case "archived":
+		message = "Art wurde archiviert."
+	case "restored":
+		message = "Art wurde wiederhergestellt."
+	}
+
 	qq.render(rw, "admin_species.html", ViewData{
 		Title:          "Arten verwalten",
 		SessionRole:    "admin",
 		Species:        species,
 		DeletedSpecies: deletedSpecies,
+		Message:        message,
 		ActivePath:     "/admin/species",
 	})
 }
@@ -61,7 +75,7 @@ func (qq *App) handleCreateSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Art konnte nicht gespeichert werden", http.StatusBadRequest)
 		return
 	}
-	redirect(rw, req, "/admin/species")
+	redirect(rw, req, "/admin/species?success=created")
 }
 
 func (qq *App) handleSpeciesActions(rw http.ResponseWriter, req *http.Request) {
@@ -113,7 +127,7 @@ func (qq *App) handleUpdateSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Art konnte nicht gespeichert werden", http.StatusBadRequest)
 		return
 	}
-	redirect(rw, req, "/admin/species")
+	redirect(rw, req, "/admin/species?success=updated")
 }
 
 func (qq *App) handleDeleteSpecies(rw http.ResponseWriter, req *http.Request) {
@@ -130,7 +144,7 @@ func (qq *App) handleDeleteSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Art konnte nicht gelöscht werden", http.StatusBadRequest)
 		return
 	}
-	redirect(rw, req, "/admin/species")
+	redirect(rw, req, "/admin/species?success=archived")
 }
 
 func (qq *App) handleRestoreSpecies(rw http.ResponseWriter, req *http.Request) {
@@ -147,5 +161,5 @@ func (qq *App) handleRestoreSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Art konnte nicht wiederhergestellt werden", http.StatusInternalServerError)
 		return
 	}
-	redirect(rw, req, "/admin/species")
+	redirect(rw, req, "/admin/species?success=restored")
 }

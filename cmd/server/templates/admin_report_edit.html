@@ -57,25 +57,25 @@
               <div class="mt-2 grid gap-3 sm:grid-cols-2">
                 {{if .CollectPairs}}
                 <div>
-                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_pairs">Anzahl Paare</label>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_pairs">Paare</label>
                   <input class="input" id="species_{{.ID}}_pairs" name="species_{{.ID}}_pairs" type="number" min="0" step="1" value="{{$count.PairsCount}}">
                 </div>
                 {{end}}
                 {{if .CollectMales}}
                 <div>
-                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_males">Anzahl Männchen</label>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_males">Männchen</label>
                   <input class="input" id="species_{{.ID}}_males" name="species_{{.ID}}_males" type="number" min="0" step="1" value="{{$count.MalesCount}}">
                 </div>
                 {{end}}
                 {{if .CollectFemales}}
                 <div>
-                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_females">Anzahl Weibchen</label>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_females">Weibchen</label>
                   <input class="input" id="species_{{.ID}}_females" name="species_{{.ID}}_females" type="number" min="0" step="1" value="{{$count.FemalesCount}}">
                 </div>
                 {{end}}
                 {{if .CollectUnknown}}
                 <div>
-                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_unknown">Anzahl unbestimmt</label>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_unknown">Geschlecht unbestimmt</label>
                   <input class="input" id="species_{{.ID}}_unknown" name="species_{{.ID}}_unknown" type="number" min="0" step="1" value="{{$count.UnknownCount}}">
                 </div>
                 {{end}}
