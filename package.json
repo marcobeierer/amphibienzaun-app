@@ -1,0 +1,21 @@
+{
+  "name": "amphibienzaun-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:css": "tailwindcss -i ./assets/css/app.css -o ./cmd/server/static/app.css --minify",
+    "build:js": "esbuild ./assets/js/app.js --bundle --format=iife --target=es2022 --outfile=./cmd/server/static/app.js --minify",
+    "build": "npm run build:css && npm run build:js",
+    "dev:css": "tailwindcss -i ./assets/css/app.css -o ./cmd/server/static/app.css --watch",
+    "dev:js": "esbuild ./assets/js/app.js --bundle --format=iife --target=es2022 --outfile=./cmd/server/static/app.js --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "latest",
+    "esbuild": "latest",
+    "tailwindcss": "latest"
+  },
+  "dependencies": {
+    "htmx.org": "latest"
+  }
+}

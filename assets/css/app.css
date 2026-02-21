@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+html {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+
+.app-bg {
+  background-image:
+    radial-gradient(circle at 10% -20%, rgb(222 242 220), transparent 45%),
+    radial-gradient(circle at 90% 115%, rgb(246 231 208), transparent 45%),
+    linear-gradient(to bottom, rgb(249 247 240), rgb(243 238 226));
+}
+
+.panel {
+  border-radius: 1rem;
+  border: 1px solid rgb(231 229 228);
+  background: rgb(255 255 255 / 0.9);
+  padding: 1rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.07);
+  backdrop-filter: blur(6px);
+}
+
+.input {
+  width: 100%;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(214 211 209);
+  background: white;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+select.input {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+textarea.input {
+  min-height: 8rem;
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.btn-primary {
+  background: rgb(4 120 87);
+  color: white;
+}
+
+.btn-secondary {
+  border: 1px solid rgb(214 211 209);
+  background: white;
+  color: rgb(41 37 36);
+}
+
+.btn-danger {
+  border: 1px solid rgb(253 164 175);
+  background: rgb(255 241 242);
+  color: rgb(190 24 93);
+}

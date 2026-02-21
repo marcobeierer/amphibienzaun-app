@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body class="app-bg min-h-screen text-stone-900">
+  <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <div class="font-serif text-xl font-semibold">Amphibienzaun</div>
+      <nav class="flex flex-wrap items-center gap-2" hx-boost="true">
+        <a class="btn-primary" href="/">Erfassung</a>
+        {{if eq .SessionRole "admin"}}
+        <a class="btn-secondary" href="/admin/reports">Meldungen</a>
+        <a class="btn-secondary" href="/admin/species">Arten</a>
+        {{end}}
+        <form method="post" action="/logout"><button class="btn-secondary" type="submit">Logout</button></form>
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
+    <section class="panel">
+      <h1 class="font-serif text-2xl font-semibold">Amphibien erfassen</h1>
+      <p class="mt-1 text-sm text-stone-600">Erhebungsblatt für den Amphibienzaun (Standort Eigen Spiez).</p>
+      <div id="report-form-container" class="mt-3">
+      {{if .ReportSaved}}
+        <section class="rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+          <h2 class="font-serif text-xl font-semibold">Meldung gespeichert</h2>
+          <p class="mt-1 text-sm text-emerald-800">{{.Message}}</p>
+          <a class="btn-primary mt-3" href="/">Neue Meldung erfassen</a>
+        </section>
+      {{else}}
+      <div id="report-response" class="mb-3"></div>
+      <form id="report-form" method="post" action="/reports" hx-post="/reports" hx-target="#report-form-container" hx-swap="innerHTML" class="space-y-4">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium" for="report_date">Datum</label>
+            <input class="input" id="report_date" name="report_date" type="date" value="{{.NowDate}}" required>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium" for="report_time">Uhrzeit</label>
+            <input class="input" id="report_time" name="report_time" type="time" value="{{.NowTime}}" required>
+          </div>
+        </div>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium" for="period">Morgens oder Abends</label>
+            <select class="input" id="period" name="period" required>
+              <option value="Morgens">Morgens</option>
+              <option value="Abends">Abends</option>
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium" for="reporter_name">Meldende Person</label>
+            <input class="input" id="reporter_name" name="reporter_name" type="text" required>
+          </div>
+        </div>
+
+        <section class="rounded-xl border border-stone-200 bg-stone-50/70 p-4">
+          <h2 class="font-serif text-xl font-semibold">Amphibienarten</h2>
+          <div class="mt-3 space-y-3">
+            {{range .Species}}
+            <article class="rounded-xl border border-stone-200 bg-white p-3">
+              <h3 class="font-semibold">{{.Name}}</h3>
+              <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                {{if .CollectPairs}}
+                <div>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_pairs">Anzahl Paare</label>
+                  <input class="input" id="species_{{.ID}}_pairs" name="species_{{.ID}}_pairs" type="number" min="0" step="1" value="0">
+                </div>
+                {{end}}
+                {{if .CollectMales}}
+                <div>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_males">Anzahl Männchen</label>
+                  <input class="input" id="species_{{.ID}}_males" name="species_{{.ID}}_males" type="number" min="0" step="1" value="0">
+                </div>
+                {{end}}
+                {{if .CollectFemales}}
+                <div>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_females">Anzahl Weibchen</label>
+                  <input class="input" id="species_{{.ID}}_females" name="species_{{.ID}}_females" type="number" min="0" step="1" value="0">
+                </div>
+                {{end}}
+                {{if .CollectUnknown}}
+                <div>
+                  <label class="mb-1 block text-sm font-medium" for="species_{{.ID}}_unknown">Anzahl unbestimmt</label>
+                  <input class="input" id="species_{{.ID}}_unknown" name="species_{{.ID}}_unknown" type="number" min="0" step="1" value="0">
+                </div>
+                {{end}}
+              </div>
+            </article>
+            {{end}}
+          </div>
+        </section>
+
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="other_species_text">Weitere Arten (Freitext)</label>
+          <textarea class="input min-h-24" id="other_species_text" name="other_species_text"></textarea>
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="notes">Bemerkungen</label>
+          <textarea class="input min-h-24" id="notes" name="notes"></textarea>
+        </div>
+        <div>
+          <button class="btn-primary" type="submit">Meldung speichern</button>
+        </div>
+      </form>
+      {{end}}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

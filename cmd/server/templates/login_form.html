@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body class="app-bg min-h-screen text-stone-900">
+  <main class="mx-auto max-w-md px-4 py-10">
+    <section class="rounded-2xl border border-stone-200 bg-white/90 p-6 shadow-sm backdrop-blur">
+      <h1 class="font-serif text-2xl font-semibold">Login für Formularerhebung</h1>
+      <p class="mt-2 text-sm text-stone-600">Bitte gib das Passwort ein, um Meldungen zu erfassen.</p>
+      {{if .Error}}<div class="mt-4 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">{{.Error}}</div>{{end}}
+      <form method="post" action="/login" class="mt-5 space-y-4">
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="password">Passwort</label>
+          <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button class="btn-primary" type="submit">Einloggen</button>
+          <a class="btn-secondary" href="/admin/login">Zum Admin-Login</a>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

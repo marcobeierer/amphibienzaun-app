@@ -7,6 +7,7 @@ Spezifikation: `docs/SPEZIFIKATION.md`
 Voraussetzungen:
 
 - Go 1.25+
+- Node.js 24+
 
 Umgebungsvariablen:
 
@@ -19,8 +20,24 @@ Umgebungsvariablen:
 Server starten:
 
 ```bash
+npm install
+npm run build
+
 go run ./cmd/server
 ```
+
+Frontend-Assets:
+
+- JavaScript wird mit `esbuild` gebündelt (`cmd/server/static/app.js`)
+- Styles werden mit Tailwind CSS gebaut (`cmd/server/static/app.css`)
+- HTMX ist im JavaScript-Bundle enthalten
+
+## Datenbank-Migrationen
+
+- Migration-Management erfolgt mit `github.com/golang-migrate/migrate/v4`.
+- Migrationen liegen unter `cmd/server/migrations/`.
+- Beim Start führt der Server automatisch `up` aus.
+- Initiale Migration: `cmd/server/migrations/000001_init.up.sql`.
 
 Login-Seiten:
 

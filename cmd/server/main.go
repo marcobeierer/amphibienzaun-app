@@ -4,22 +4,30 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"embed"
 	"encoding/csv"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	gmigrate "github.com/golang-migrate/migrate/v4"
+	_ "github.com/golang-migrate/migrate/v4/database/sqlite3"
+	"github.com/golang-migrate/migrate/v4/source/iofs"
+	_ "github.com/mattn/go-sqlite3"
 	_ "modernc.org/sqlite"
 )
+
+//go:embed templates/*.html static/* migrations/*.sql
+var runtimeFiles embed.FS
 
 const (
 	sessionCookieName = "amphibienzaun_session"
@@ -29,6 +37,7 @@ const (
 type App struct {
 	db            *sql.DB
 	templates     *template.Template
+	staticHandler http.Handler
 	formPassword  string
 	adminPassword string
 	tz            *time.Location
@@ -78,6 +87,7 @@ type ViewData struct {
 	SessionRole    string
 	Error          string
 	Message        string
+	ReportSaved    bool
 	NowDate        string
 	NowTime        string
 	Report         Report
@@ -113,24 +123,34 @@ func main() {
 		log.Fatalf("Datenverzeichnis konnte nicht erstellt werden: %v", err)
 	}
 
+	if err := runMigrations(dbPath); err != nil {
+		log.Fatalf("Migration fehlgeschlagen: %v", err)
+	}
+
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
 		log.Fatalf("DB-Verbindung fehlgeschlagen: %v", err)
 	}
 	defer db.Close()
 
-	if err := migrate(db); err != nil {
-		log.Fatalf("Migration fehlgeschlagen: %v", err)
+	if err := seedInitialData(db, tz); err != nil {
+		log.Fatalf("Initialdaten konnten nicht erstellt werden: %v", err)
 	}
 
-	templates, err := template.ParseGlob("templates/*.html")
+	templates, err := template.ParseFS(runtimeFiles, "templates/*.html")
 	if err != nil {
 		log.Fatalf("Templates konnten nicht geladen werden: %v", err)
+	}
+
+	staticFS, err := fs.Sub(runtimeFiles, "static")
+	if err != nil {
+		log.Fatalf("Static-Dateien konnten nicht geladen werden: %v", err)
 	}
 
 	app := &App{
 		db:            db,
 		templates:     templates,
+		staticHandler: http.StripPrefix("/static/", http.FileServer(http.FS(staticFS))),
 		formPassword:  formPassword,
 		adminPassword: adminPassword,
 		tz:            tz,
@@ -182,8 +202,7 @@ func (a *App) registerRoutes(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /manifest.webmanifest", a.handleManifest)
 	mux.HandleFunc("GET /service-worker.js", a.handleServiceWorker)
-	mux.HandleFunc("GET /static/style.css", a.handleStaticCSS)
-	mux.HandleFunc("GET /static/app.js", a.handleStaticJS)
+	mux.Handle("GET /static/", a.staticHandler)
 }
 
 func (a *App) withSecurityHeaders(next http.Handler) http.Handler {
@@ -227,11 +246,24 @@ func (a *App) withSessionCleanup(next http.Handler) http.Handler {
 	})
 }
 
+func isHTMX(r *http.Request) bool {
+	return r.Header.Get("HX-Request") == "true"
+}
+
+func redirect(w http.ResponseWriter, r *http.Request, location string) {
+	if isHTMX(r) {
+		w.Header().Set("HX-Redirect", location)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	http.Redirect(w, r, location, http.StatusSeeOther)
+}
+
 func (a *App) requireFormOrAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		session := a.currentSession(r)
 		if session == nil || (session.Role != "form" && session.Role != "admin") {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			redirect(w, r, "/login")
 			return
 		}
 		next(w, r)
@@ -242,7 +274,7 @@ func (a *App) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		session := a.currentSession(r)
 		if session == nil || session.Role != "admin" {
-			http.Redirect(w, r, "/admin/login", http.StatusSeeOther)
+			redirect(w, r, "/admin/login")
 			return
 		}
 		next(w, r)
@@ -251,7 +283,7 @@ func (a *App) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 
 func (a *App) handleFormLoginPage(w http.ResponseWriter, r *http.Request) {
 	if session := a.currentSession(r); session != nil {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
+		redirect(w, r, "/")
 		return
 	}
 	a.render(w, "login_form.html", ViewData{Title: "Login Formular", ActivePath: "/login"})
@@ -271,12 +303,12 @@ func (a *App) handleFormLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Session konnte nicht erstellt werden", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	redirect(w, r, "/")
 }
 
 func (a *App) handleAdminLoginPage(w http.ResponseWriter, r *http.Request) {
 	if session := a.currentSession(r); session != nil && session.Role == "admin" {
-		http.Redirect(w, r, "/admin", http.StatusSeeOther)
+		redirect(w, r, "/admin")
 		return
 	}
 	a.render(w, "login_admin.html", ViewData{Title: "Admin Login", ActivePath: "/admin/login"})
@@ -296,7 +328,7 @@ func (a *App) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Session konnte nicht erstellt werden", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+	redirect(w, r, "/admin")
 }
 
 func (a *App) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -317,7 +349,7 @@ func (a *App) handleLogout(w http.ResponseWriter, r *http.Request) {
 		Expires:  time.Unix(0, 0),
 		MaxAge:   -1,
 	})
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	redirect(w, r, "/login")
 }
 
 func (a *App) handleReportForm(w http.ResponseWriter, r *http.Request) {
@@ -330,8 +362,10 @@ func (a *App) handleReportForm(w http.ResponseWriter, r *http.Request) {
 
 	session := a.currentSession(r)
 	msg := ""
+	reportSaved := false
 	if r.URL.Query().Get("saved") == "1" {
 		msg = "Meldung wurde erfolgreich gespeichert."
+		reportSaved = true
 	}
 	a.render(w, "report_form.html", ViewData{
 		Title:       "Amphibien erfassen",
@@ -340,6 +374,7 @@ func (a *App) handleReportForm(w http.ResponseWriter, r *http.Request) {
 		NowTime:     now.Format("15:04"),
 		Species:     species,
 		Message:     msg,
+		ReportSaved: reportSaved,
 		ActivePath:  "/",
 	})
 }
@@ -458,22 +493,23 @@ func (a *App) handleCreateReport(w http.ResponseWriter, r *http.Request) {
 func (a *App) writeReportResponse(w http.ResponseWriter, r *http.Request, status int, ok bool, msg string) {
 	w.WriteHeader(status)
 	if r.Header.Get("HX-Request") == "true" || r.Header.Get("X-Offline-Sync") == "1" {
-		className := "status-error"
 		if ok {
-			className = "status-ok"
+			fmt.Fprint(w, `<section class="rounded-xl border border-emerald-300 bg-emerald-50 p-4"><h2 class="font-serif text-xl font-semibold">Meldung gespeichert</h2><p class="mt-1 text-sm text-emerald-800">`+template.HTMLEscapeString(msg)+`</p><a class="btn-primary mt-3" href="/">Neue Meldung erfassen</a></section>`)
+			return
 		}
-		fmt.Fprintf(w, `<div class="%s">%s</div>`, className, template.HTMLEscapeString(msg))
+		w.Header().Set("HX-Retarget", "#report-response")
+		fmt.Fprintf(w, `<div class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700">%s</div>`, template.HTMLEscapeString(msg))
 		return
 	}
 	if ok {
-		http.Redirect(w, r, "/?saved=1", http.StatusSeeOther)
+		redirect(w, r, "/?saved=1")
 		return
 	}
 	http.Error(w, msg, status)
 }
 
 func (a *App) handleAdminHome(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/admin/reports", http.StatusSeeOther)
+	redirect(w, r, "/admin/reports")
 }
 
 func (a *App) handleAdminReports(w http.ResponseWriter, r *http.Request) {
@@ -644,7 +680,7 @@ func (a *App) handleUpdateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Redirect(w, r, "/admin/reports", http.StatusSeeOther)
+	redirect(w, r, "/admin/reports")
 }
 
 func (a *App) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
@@ -660,7 +696,7 @@ func (a *App) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Löschen fehlgeschlagen", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/admin/reports", http.StatusSeeOther)
+	redirect(w, r, "/admin/reports")
 }
 
 func (a *App) handleSpeciesPage(w http.ResponseWriter, r *http.Request) {
@@ -712,7 +748,7 @@ func (a *App) handleCreateSpecies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Art konnte nicht gespeichert werden", http.StatusBadRequest)
 		return
 	}
-	http.Redirect(w, r, "/admin/species", http.StatusSeeOther)
+	redirect(w, r, "/admin/species")
 }
 
 func (a *App) handleSpeciesActions(w http.ResponseWriter, r *http.Request) {
@@ -760,7 +796,7 @@ func (a *App) handleUpdateSpecies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Art konnte nicht gespeichert werden", http.StatusBadRequest)
 		return
 	}
-	http.Redirect(w, r, "/admin/species", http.StatusSeeOther)
+	redirect(w, r, "/admin/species")
 }
 
 func (a *App) handleDeleteSpecies(w http.ResponseWriter, r *http.Request) {
@@ -776,7 +812,7 @@ func (a *App) handleDeleteSpecies(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Art kann nicht gelöscht werden, wenn sie bereits in Meldungen verwendet wurde", http.StatusBadRequest)
 		return
 	}
-	http.Redirect(w, r, "/admin/species", http.StatusSeeOther)
+	redirect(w, r, "/admin/species")
 }
 
 func (a *App) handleCSVExport(w http.ResponseWriter, r *http.Request) {
@@ -908,18 +944,13 @@ func (a *App) handleManifest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) handleServiceWorker(w http.ResponseWriter, r *http.Request) {
+	file, err := runtimeFiles.ReadFile("static/service-worker.js")
+	if err != nil {
+		http.Error(w, "Service Worker nicht verfügbar", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/javascript")
-	fmt.Fprint(w, serviceWorkerJS)
-}
-
-func (a *App) handleStaticCSS(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	fmt.Fprint(w, styleCSS)
-}
-
-func (a *App) handleStaticJS(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/javascript")
-	fmt.Fprint(w, appJS)
+	_, _ = w.Write(file)
 }
 
 func (a *App) render(w http.ResponseWriter, tpl string, data ViewData) {
@@ -1081,466 +1112,56 @@ func (a *App) getReportWithCounts(ctx context.Context, id int64) (Report, map[in
 	return rep, counts, rows.Err()
 }
 
-func migrate(db *sql.DB) error {
-	queries := []string{
-		`PRAGMA foreign_keys = ON;`,
-		`CREATE TABLE IF NOT EXISTS species (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			name TEXT NOT NULL UNIQUE,
-			active INTEGER NOT NULL DEFAULT 1,
-			collect_pairs INTEGER NOT NULL DEFAULT 1,
-			collect_males INTEGER NOT NULL DEFAULT 1,
-			collect_females INTEGER NOT NULL DEFAULT 1,
-			collect_unknown INTEGER NOT NULL DEFAULT 1,
-			sort_order INTEGER NOT NULL DEFAULT 0,
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
-		);`,
-		`CREATE TABLE IF NOT EXISTS reports (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			report_date TEXT NOT NULL,
-			report_time TEXT NOT NULL,
-			period TEXT NOT NULL CHECK (period IN ('Morgens', 'Abends')),
-			reporter_name TEXT NOT NULL,
-			other_species_text TEXT,
-			notes TEXT,
-			created_at TEXT NOT NULL,
-			updated_at TEXT NOT NULL
-		);`,
-		`CREATE TABLE IF NOT EXISTS report_species_counts (
-			id INTEGER PRIMARY KEY AUTOINCREMENT,
-			report_id INTEGER NOT NULL,
-			species_id INTEGER NOT NULL,
-			pairs_count INTEGER NOT NULL DEFAULT 0 CHECK (pairs_count >= 0),
-			males_count INTEGER NOT NULL DEFAULT 0 CHECK (males_count >= 0),
-			females_count INTEGER NOT NULL DEFAULT 0 CHECK (females_count >= 0),
-			unknown_count INTEGER NOT NULL DEFAULT 0 CHECK (unknown_count >= 0),
-			UNIQUE (report_id, species_id),
-			FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE CASCADE,
-			FOREIGN KEY(species_id) REFERENCES species(id)
-		);`,
-		`CREATE TABLE IF NOT EXISTS sessions (
-			id TEXT PRIMARY KEY,
-			role TEXT NOT NULL CHECK (role IN ('form', 'admin')),
-			created_at TEXT NOT NULL,
-			expires_at TEXT NOT NULL
-		);`,
+func runMigrations(dbPath string) error {
+	absPath, err := filepath.Abs(dbPath)
+	if err != nil {
+		return err
 	}
 
-	for _, q := range queries {
-		if _, err := db.Exec(q); err != nil {
+	sourceDriver, err := iofs.New(runtimeFiles, "migrations")
+	if err != nil {
+		return err
+	}
+
+	m, err := gmigrate.NewWithSourceInstance("iofs", sourceDriver, "sqlite3://"+filepath.ToSlash(absPath))
+	if err != nil {
+		return err
+	}
+	defer m.Close()
+
+	if err := m.Up(); err != nil && !errors.Is(err, gmigrate.ErrNoChange) {
+		return err
+	}
+
+	return nil
+}
+
+func seedInitialData(db *sql.DB, tz *time.Location) error {
+	var count int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM species`).Scan(&count); err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+
+	now := time.Now().In(tz).Format(time.RFC3339)
+	defaults := []struct {
+		name      string
+		sortOrder int
+	}{
+		{name: "Bergmolch", sortOrder: 0},
+		{name: "Erdkröte", sortOrder: 1},
+		{name: "Grasfrosch", sortOrder: 2},
+	}
+
+	for _, sp := range defaults {
+		_, err := db.Exec(`INSERT INTO species(name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order, created_at, updated_at)
+			VALUES (?, 1, 1, 1, 1, 1, ?, ?, ?)`, sp.name, sp.sortOrder, now, now)
+		if err != nil {
 			return err
 		}
 	}
 
-	var count int
-	err := db.QueryRow(`SELECT COUNT(*) FROM species`).Scan(&count)
-	if err != nil {
-		return err
-	}
-	if count == 0 {
-		now := time.Now().Format(time.RFC3339)
-		defaults := []string{"Erdkröte", "Grasfrosch", "Bergmolch"}
-		sort.Strings(defaults)
-		for idx, name := range defaults {
-			_, err := db.Exec(`INSERT INTO species(name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order, created_at, updated_at)
-				VALUES (?, 1, 1, 1, 1, 1, ?, ?, ?)`, name, idx, now, now)
-			if err != nil {
-				return err
-			}
-		}
-	}
 	return nil
 }
-
-const styleCSS = `:root {
-  --bg: #f7f4ea;
-  --surface: #fffef9;
-  --surface-2: #ece7d8;
-  --ink: #203426;
-  --muted: #516556;
-  --accent: #2f5d50;
-  --accent-2: #98c977;
-  --danger: #9f2d2d;
-  --ok: #1f7a3f;
-  --line: #d6ddcf;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  font-family: "Source Sans 3", "Noto Sans", sans-serif;
-  color: var(--ink);
-  background:
-    radial-gradient(circle at 10% -20%, #e2f0df 0%, transparent 45%),
-    radial-gradient(circle at 90% 110%, #f1e4cc 0%, transparent 45%),
-    var(--bg);
-}
-
-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.8rem 1rem;
-  background: rgba(255, 254, 249, 0.92);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(6px);
-}
-
-.brand {
-  font-family: "Merriweather", "Noto Serif", serif;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-nav {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-nav a,
-button,
-.button {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 0.7rem;
-  padding: 0.5rem 0.8rem;
-  text-decoration: none;
-  font: inherit;
-  cursor: pointer;
-}
-
-nav a.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-
-main {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  padding: 1rem;
-  box-shadow: 0 8px 24px rgba(25, 44, 32, 0.06);
-  margin-bottom: 1rem;
-}
-
-h1,
-h2,
-h3 {
-  margin-top: 0;
-  font-family: "Merriweather", "Noto Serif", serif;
-}
-
-.grid {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.grid.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-label {
-  font-weight: 600;
-  display: block;
-  margin-bottom: 0.2rem;
-}
-
-input,
-select,
-textarea {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 0.7rem;
-  background: #fff;
-  color: var(--ink);
-  font: inherit;
-  padding: 0.55rem 0.65rem;
-}
-
-input[type="checkbox"] {
-  width: auto;
-}
-
-textarea {
-  min-height: 6rem;
-  resize: vertical;
-}
-
-.species-grid {
-  display: grid;
-  gap: 0.8rem;
-}
-
-.species-row {
-  border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  padding: 0.8rem;
-  background: linear-gradient(180deg, #fff, #faf8f1);
-}
-
-.species-row h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-}
-
-.status-ok,
-.status-error,
-.status-muted {
-  border-radius: 0.7rem;
-  padding: 0.6rem 0.8rem;
-  margin: 0.6rem 0;
-}
-
-.status-ok {
-  border: 1px solid #7dbd91;
-  background: #ecf8ef;
-  color: var(--ok);
-}
-
-.status-error {
-  border: 1px solid #e1aaaa;
-  background: #fff1f1;
-  color: var(--danger);
-}
-
-.status-muted {
-  border: 1px solid #cfd8ca;
-  background: #f2f5f0;
-  color: var(--muted);
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 0.55rem;
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-th {
-  font-size: 0.92rem;
-  color: var(--muted);
-}
-
-.inline {
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.danger {
-  border-color: #dba4a4;
-  color: #7c1d1d;
-}
-
-footer {
-  color: var(--muted);
-  text-align: center;
-  padding: 1.2rem;
-}
-
-@media (max-width: 860px) {
-  .grid.two {
-    grid-template-columns: 1fr;
-  }
-
-  table,
-  thead,
-  tbody,
-  tr,
-  td,
-  th {
-    display: block;
-    width: 100%;
-  }
-
-  tr {
-    margin-bottom: 0.8rem;
-    border: 1px solid var(--line);
-    border-radius: 0.7rem;
-    padding: 0.4rem;
-    background: #fff;
-  }
-
-  td,
-  th {
-    border-bottom: none;
-    padding: 0.2rem 0.4rem;
-  }
-
-  th {
-    color: var(--muted);
-  }
-}`
-
-const appJS = `(() => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/service-worker.js').catch(() => {});
-  }
-
-  const form = document.querySelector('#report-form');
-  const pendingBox = document.querySelector('#pending-sync-box');
-  if (!form || !pendingBox) {
-    return;
-  }
-
-  const STORAGE_KEY = 'amphibienzaun.pendingReports';
-
-  function readQueue() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function writeQueue(items) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }
-
-  function encodeFormData(obj) {
-    const params = new URLSearchParams();
-    Object.entries(obj).forEach(([k, v]) => params.append(k, v));
-    return params.toString();
-  }
-
-  function serializeForm(formData) {
-    const result = {};
-    for (const [key, value] of formData.entries()) {
-      result[key] = value;
-    }
-    return result;
-  }
-
-  function renderQueue(message) {
-    const queue = readQueue();
-    const lines = queue.map((item, idx) => {
-      return '<li>Meldung ' + (idx + 1) + ': ' + (item.report_date || '?') + ' ' + (item.report_time || '?') + ' – nicht synchronisiert</li>';
-    });
-    const hint = message ? '<div class="status-muted">' + message + '</div>' : '';
-    pendingBox.innerHTML =
-      hint +
-      '<div class="status-muted">Offline-Queue: ' + queue.length + ' ausstehend</div>' +
-      (lines.length ? '<ul>' + lines.join('') + '</ul>' : '');
-  }
-
-  async function syncQueue() {
-    if (!navigator.onLine) {
-      renderQueue('Keine Verbindung. Synchronisation wartet.');
-      return;
-    }
-    const queue = readQueue();
-    if (!queue.length) {
-      renderQueue('Alle Meldungen sind synchronisiert.');
-      return;
-    }
-
-    let remaining = [...queue];
-    for (const item of queue) {
-      try {
-        const response = await fetch('/reports', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'X-Offline-Sync': '1'
-          },
-          credentials: 'same-origin',
-          body: encodeFormData(item)
-        });
-        if (response.ok) {
-          remaining = remaining.filter((entry) => entry !== item);
-          writeQueue(remaining);
-          renderQueue('Synchronisiere …');
-        }
-      } catch {
-        break;
-      }
-    }
-
-    if (!remaining.length) {
-      renderQueue('Alle Meldungen wurden erfolgreich synchronisiert.');
-    } else {
-      renderQueue('Einige Meldungen konnten noch nicht synchronisiert werden.');
-    }
-  }
-
-  form.addEventListener('submit', (event) => {
-    if (navigator.onLine) return;
-    event.preventDefault();
-    const data = serializeForm(new FormData(form));
-    const queue = readQueue();
-    queue.push(data);
-    writeQueue(queue);
-    renderQueue('Meldung wurde offline gespeichert.');
-    form.reset();
-  });
-
-  window.addEventListener('online', () => {
-    syncQueue();
-  });
-
-  renderQueue();
-  if (navigator.onLine) {
-    syncQueue();
-  }
-})();`
-
-const serviceWorkerJS = `const CACHE = 'amphibienzaun-v1';
-const ASSETS = [
-  '/',
-  '/login',
-  '/admin/login',
-  '/static/style.css',
-  '/static/app.js',
-  '/manifest.webmanifest'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const cloned = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, cloned));
-        return response;
-      })
-      .catch(() => caches.match(event.request).then((resp) => resp || caches.match('/login')))
-  );
-});`

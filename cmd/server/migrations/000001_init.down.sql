@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS report_species_counts;
+DROP TABLE IF EXISTS reports;
+DROP TABLE IF EXISTS species;
