@@ -26,15 +26,9 @@
     <section class="panel">
       <h1 class="font-serif text-2xl font-semibold">Art hinzufügen</h1>
       <form method="post" action="/admin/species" class="mt-4 space-y-4">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label class="mb-1 block text-sm font-medium" for="name">Name</label>
-            <input class="input" id="name" name="name" type="text" required>
-          </div>
-          <div>
-            <label class="mb-1 block text-sm font-medium" for="sort_order">Sortierung</label>
-            <input class="input" id="sort_order" name="sort_order" type="number" step="1" value="0">
-          </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium" for="name">Name</label>
+          <input class="input" id="name" name="name" type="text" required>
         </div>
         <div class="grid gap-2 sm:grid-cols-5">
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" checked> Aktiv</label>
@@ -47,42 +41,7 @@
       </form>
     </section>
 
-    <section class="panel">
-      <h2 class="font-serif text-xl font-semibold">Vorhandene Arten</h2>
-      <div class="mt-3 space-y-3">
-      {{range .Species}}
-      <article class="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
-        <form method="post" action="/admin/species/{{.ID}}" class="space-y-3">
-          <div class="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label class="mb-1 block text-sm font-medium" for="name_{{.ID}}">Name</label>
-              <input class="input" id="name_{{.ID}}" name="name" type="text" required value="{{.Name}}">
-            </div>
-            <div>
-              <label class="mb-1 block text-sm font-medium" for="sort_order_{{.ID}}">Sortierung</label>
-              <input class="input" id="sort_order_{{.ID}}" name="sort_order" type="number" step="1" value="{{.SortOrder}}">
-            </div>
-          </div>
-          <div class="grid gap-2 sm:grid-cols-5">
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" {{if .Active}}checked{{end}}> Aktiv</label>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_pairs" {{if .CollectPairs}}checked{{end}}> Paare</label>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_males" {{if .CollectMales}}checked{{end}}> Männchen</label>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_females" {{if .CollectFemales}}checked{{end}}> Weibchen</label>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_unknown" {{if .CollectUnknown}}checked{{end}}> Unbestimmt</label>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button class="btn-secondary" formaction="/admin/species/{{.ID}}/up" type="submit" title="Nach oben">↑</button>
-            <button class="btn-secondary" formaction="/admin/species/{{.ID}}/down" type="submit" title="Nach unten">↓</button>
-            <button class="btn-primary" type="submit">Aktualisieren</button>
-            <button class="btn-danger" formaction="/admin/species/{{.ID}}/delete" onclick="return confirm('Art ins Archiv verschieben?');" type="submit">Archivieren</button>
-          </div>
-        </form>
-      </article>
-      {{else}}
-      <p class="text-stone-600">Keine Arten vorhanden.</p>
-      {{end}}
-      </div>
-    </section>
+    {{template "admin_species_list.html" .}}
 
     <section class="panel">
       <h2 class="font-serif text-xl font-semibold">Archivierte Arten</h2>
@@ -92,7 +51,6 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="font-medium">{{.Name}}</p>
-            <p class="text-sm text-stone-600">Sortierung: {{.SortOrder}}</p>
           </div>
           <form method="post" action="/admin/species/{{.ID}}/restore">
             <button class="btn-secondary" type="submit">Wiederherstellen</button>

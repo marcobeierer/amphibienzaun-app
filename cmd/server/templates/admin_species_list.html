@@ -1,0 +1,35 @@
+<section id="species-list-area" class="panel">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="font-serif text-xl font-semibold">Vorhandene Arten</h2>
+    {{if .Message}}<p class="text-sm text-emerald-800">{{.Message}}</p>{{end}}
+  </div>
+  <div class="mt-3 space-y-3">
+  {{range .Species}}
+  <article class="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+    <form method="post" action="/admin/species/{{.ID}}" class="space-y-3">
+      <div>
+        <label class="mb-1 block text-sm font-medium" for="name_{{.ID}}">Name</label>
+        <input class="input" id="name_{{.ID}}" name="name" type="text" required value="{{.Name}}">
+      </div>
+      <div class="grid gap-2 sm:grid-cols-5">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="active" {{if .Active}}checked{{end}}> Aktiv</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_pairs" {{if .CollectPairs}}checked{{end}}> Paare</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_males" {{if .CollectMales}}checked{{end}}> Männchen</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_females" {{if .CollectFemales}}checked{{end}}> Weibchen</label>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_unknown" {{if .CollectUnknown}}checked{{end}}> Unbestimmt</label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="btn-primary" type="submit">Aktualisieren</button>
+        <button class="btn-danger" formaction="/admin/species/{{.ID}}/delete" onclick="return confirm('Art ins Archiv verschieben?');" type="submit">Archivieren</button>
+        <div class="ml-auto flex gap-2">
+          <button class="btn-secondary" formaction="/admin/species/{{.ID}}/up" hx-post="/admin/species/{{.ID}}/up" hx-target="#species-list-area" hx-swap="outerHTML" hx-include="closest form" type="submit" title="Nach oben">↑</button>
+          <button class="btn-secondary" formaction="/admin/species/{{.ID}}/down" hx-post="/admin/species/{{.ID}}/down" hx-target="#species-list-area" hx-swap="outerHTML" hx-include="closest form" type="submit" title="Nach unten">↓</button>
+        </div>
+      </div>
+    </form>
+  </article>
+  {{else}}
+  <p class="text-stone-600">Keine Arten vorhanden.</p>
+  {{end}}
+  </div>
+</section>

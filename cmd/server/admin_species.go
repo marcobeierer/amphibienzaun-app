@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -56,12 +55,16 @@ func (qq *App) handleCreateSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Name ist erforderlich", http.StatusBadRequest)
 		return
 	}
-	sortOrder, _ := strconv.Atoi(strings.TrimSpace(req.FormValue("sort_order")))
+	sortOrder, err := qq.nextSpeciesSortOrder(req.Context())
+	if err != nil {
+		http.Error(rw, "Sortierung konnte nicht bestimmt werden", http.StatusInternalServerError)
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(req.Context(), 3*time.Second)
 	defer cancel()
 	now := time.Now().In(qq.tz).Format(time.RFC3339)
-	_, err := qq.db.ExecContext(ctx, `INSERT INTO species (name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order, created_at, updated_at)
+	_, err = qq.db.ExecContext(ctx, `INSERT INTO species (name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		name,
 		checkbox(req, "active"),
@@ -110,6 +113,10 @@ func (qq *App) handleMoveSpeciesUp(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Reihenfolge konnte nicht aktualisiert werden", http.StatusInternalServerError)
 		return
 	}
+	if isHTMX(req) {
+		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.")
+		return
+	}
 	redirect(rw, req, "/admin/species?success=moved")
 }
 
@@ -123,7 +130,30 @@ func (qq *App) handleMoveSpeciesDown(rw http.ResponseWriter, req *http.Request) 
 		http.Error(rw, "Reihenfolge konnte nicht aktualisiert werden", http.StatusInternalServerError)
 		return
 	}
+	if isHTMX(req) {
+		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.")
+		return
+	}
 	redirect(rw, req, "/admin/species?success=moved")
+}
+
+func (qq *App) renderSpeciesListArea(rw http.ResponseWriter, req *http.Request, message string) {
+	species, err := qq.listSpecies(req.Context(), false, false)
+	if err != nil {
+		http.Error(rw, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
+		return
+	}
+	qq.render(rw, "admin_species_list.html", ViewData{Species: species, Message: message})
+}
+
+func (qq *App) nextSpeciesSortOrder(ctx context.Context) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	var maxSort int
+	if err := qq.db.QueryRowContext(ctx, "SELECT COALESCE(MAX(sort_order), 0) FROM species WHERE deleted_at IS NULL").Scan(&maxSort); err != nil {
+		return 0, err
+	}
+	return maxSort + 10, nil
 }
 
 func (qq *App) reorderSpecies(ctx context.Context, speciesID int64, direction int) error {
@@ -197,13 +227,11 @@ func (qq *App) handleUpdateSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Name ist erforderlich", http.StatusBadRequest)
 		return
 	}
-	sortOrder, _ := strconv.Atoi(strings.TrimSpace(req.FormValue("sort_order")))
-
 	ctx, cancel := context.WithTimeout(req.Context(), 3*time.Second)
 	defer cancel()
 	now := time.Now().In(qq.tz).Format(time.RFC3339)
 	_, err = qq.db.ExecContext(ctx, `UPDATE species
-		SET name=?, active=?, collect_pairs=?, collect_males=?, collect_females=?, collect_unknown=?, sort_order=?, updated_at=?
+		SET name=?, active=?, collect_pairs=?, collect_males=?, collect_females=?, collect_unknown=?, updated_at=?
 		WHERE id=? AND deleted_at IS NULL`,
 		name,
 		checkbox(req, "active"),
@@ -211,7 +239,6 @@ func (qq *App) handleUpdateSpecies(rw http.ResponseWriter, req *http.Request) {
 		checkbox(req, "collect_males"),
 		checkbox(req, "collect_females"),
 		checkbox(req, "collect_unknown"),
-		sortOrder,
 		now,
 		id,
 	)
