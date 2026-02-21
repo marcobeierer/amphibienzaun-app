@@ -939,7 +939,14 @@ func (a *App) handleManifest(w http.ResponseWriter, r *http.Request) {
 	  "background_color": "#f7f4ea",
 	  "theme_color": "#2f5d50",
 	  "lang": "de-CH",
-	  "icons": []
+	  "icons": [
+	    {
+	      "src": "/static/frog-icon.svg",
+	      "sizes": "any",
+	      "type": "image/svg+xml",
+	      "purpose": "any"
+	    }
+	  ]
 	}`)
 }
 

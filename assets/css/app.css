@@ -7,17 +7,18 @@ html {
 
 .app-bg {
   background-image:
-    radial-gradient(circle at 10% -20%, rgb(222 242 220), transparent 45%),
-    radial-gradient(circle at 90% 115%, rgb(246 231 208), transparent 45%),
-    linear-gradient(to bottom, rgb(249 247 240), rgb(243 238 226));
+    radial-gradient(circle at 8% -18%, rgb(202 240 214), transparent 48%),
+    radial-gradient(circle at 92% 118%, rgb(232 246 205), transparent 44%),
+    radial-gradient(circle at 78% 18%, rgb(214 244 224 / 0.55), transparent 26%),
+    linear-gradient(to bottom, rgb(245 251 239), rgb(235 246 226));
 }
 
 .panel {
   border-radius: 1rem;
-  border: 1px solid rgb(231 229 228);
-  background: rgb(255 255 255 / 0.9);
+  border: 1px solid rgb(170 195 157);
+  background: rgb(255 255 255 / 0.96);
   padding: 1rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.07);
+  box-shadow: 0 8px 20px rgb(35 88 42 / 0.1);
   backdrop-filter: blur(6px);
 }
 
@@ -25,11 +26,21 @@ html {
   width: 100%;
   min-height: 2.5rem;
   border-radius: 0.5rem;
-  border: 1px solid rgb(214 211 209);
+  border: 1px solid rgb(136 170 125);
   background: white;
+  color: rgb(28 42 31);
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
+}
+
+.input:focus {
+  outline: 2px solid rgb(22 163 74 / 0.65);
+  outline-offset: 1px;
+}
+
+.input::placeholder {
+  color: rgb(69 94 76);
 }
 
 select.input {
@@ -47,25 +58,33 @@ textarea.input {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
-  border-radius: 0.5rem;
+  border-radius: 9999px;
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   font-weight: 500;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.btn-primary:hover,
+.btn-secondary:hover,
+.btn-danger:hover {
+  transform: translateY(-1px);
 }
 
 .btn-primary {
-  background: rgb(4 120 87);
+  background: linear-gradient(180deg, rgb(22 163 74), rgb(21 128 61));
   color: white;
+  box-shadow: 0 4px 10px rgb(21 128 61 / 0.25);
 }
 
 .btn-secondary {
-  border: 1px solid rgb(214 211 209);
-  background: white;
-  color: rgb(41 37 36);
+  border: 1px solid rgb(93 130 91);
+  background: rgb(240 250 234);
+  color: rgb(29 68 41);
 }
 
 .btn-danger {
-  border: 1px solid rgb(253 164 175);
-  background: rgb(255 241 242);
-  color: rgb(190 24 93);
+  border: 1px solid rgb(244 114 182);
+  background: rgb(255 236 241);
+  color: rgb(157 23 77);
 }
