@@ -114,7 +114,7 @@ func (qq *App) handleMoveSpeciesUp(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if isHTMX(req) {
-		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.")
+		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.", id)
 		return
 	}
 	redirect(rw, req, "/admin/species?success=moved")
@@ -131,19 +131,19 @@ func (qq *App) handleMoveSpeciesDown(rw http.ResponseWriter, req *http.Request) 
 		return
 	}
 	if isHTMX(req) {
-		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.")
+		qq.renderSpeciesListArea(rw, req, "Reihenfolge wurde aktualisiert.", id)
 		return
 	}
 	redirect(rw, req, "/admin/species?success=moved")
 }
 
-func (qq *App) renderSpeciesListArea(rw http.ResponseWriter, req *http.Request, message string) {
+func (qq *App) renderSpeciesListArea(rw http.ResponseWriter, req *http.Request, message string, selectedID int64) {
 	species, err := qq.listSpecies(req.Context(), false, false)
 	if err != nil {
 		http.Error(rw, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
 	}
-	qq.render(rw, "admin_species_list.html", ViewData{Species: species, Message: message})
+	qq.render(rw, "admin_species_list.html", ViewData{Species: species, Message: message, SelectedID: selectedID})
 }
 
 func (qq *App) nextSpeciesSortOrder(ctx context.Context) (int, error) {
@@ -247,7 +247,7 @@ func (qq *App) handleUpdateSpecies(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 	if isHTMX(req) {
-		qq.renderSpeciesListArea(rw, req, "Art wurde aktualisiert.")
+		qq.renderSpeciesListArea(rw, req, "Art wurde aktualisiert.", id)
 		return
 	}
 	redirect(rw, req, "/admin/species?success=updated")

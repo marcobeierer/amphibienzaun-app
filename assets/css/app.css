@@ -121,3 +121,18 @@ textarea.input {
     transform: translateX(-50%) translateY(0);
   }
 }
+
+.species-row-highlight {
+  border-color: rgb(22 163 74);
+  box-shadow: 0 0 0 3px rgb(134 239 172 / 0.45);
+  animation: species-highlight-fade 2.4s ease-out;
+}
+
+@keyframes species-highlight-fade {
+  0% {
+    box-shadow: 0 0 0 5px rgb(74 222 128 / 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(74 222 128 / 0);
+  }
+}

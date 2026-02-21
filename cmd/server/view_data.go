@@ -16,6 +16,7 @@ type ViewData struct {
 	Counts         map[int64]ReportSpeciesCount
 	FromDate       string
 	ToDate         string
+	SelectedID     int64
 	PendingSync    bool
 	FormAction     string
 	SubmitLabel    string

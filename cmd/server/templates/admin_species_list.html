@@ -5,7 +5,7 @@
   </div>
   <div class="mt-3 space-y-3">
   {{range .Species}}
-  <article class="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+  <article class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 {{if eq .ID $.SelectedID}}species-row-highlight{{end}}">
     <form method="post" action="/admin/species/{{.ID}}" class="space-y-3">
       <div>
         <label class="mb-1 block text-sm font-medium" for="name_{{.ID}}">Name</label>
