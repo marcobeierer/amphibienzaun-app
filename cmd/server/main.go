@@ -60,6 +60,7 @@ type Species struct {
 	CollectFemales bool
 	CollectUnknown bool
 	SortOrder      int
+	DeletedAt      string
 }
 
 type Report struct {
@@ -72,6 +73,7 @@ type Report struct {
 	Notes            string
 	CreatedAt        string
 	UpdatedAt        string
+	DeletedAt        string
 }
 
 type ReportSpeciesCount struct {
@@ -92,7 +94,9 @@ type ViewData struct {
 	NowTime        string
 	Report         Report
 	Reports        []Report
+	DeletedReports []Report
 	Species        []Species
+	DeletedSpecies []Species
 	Counts         map[int64]ReportSpeciesCount
 	FromDate       string
 	ToDate         string
@@ -354,7 +358,7 @@ func (a *App) handleLogout(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleReportForm(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(a.tz)
-	species, err := a.listSpecies(r.Context(), true)
+	species, err := a.listSpecies(r.Context(), true, false)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
@@ -411,7 +415,7 @@ func (a *App) handleCreateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	species, err := a.listSpecies(r.Context(), true)
+	species, err := a.listSpecies(r.Context(), true, false)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
@@ -516,19 +520,26 @@ func (a *App) handleAdminReports(w http.ResponseWriter, r *http.Request) {
 	fromDate := strings.TrimSpace(r.URL.Query().Get("from"))
 	toDate := strings.TrimSpace(r.URL.Query().Get("to"))
 
-	reports, err := a.listReports(r.Context(), fromDate, toDate)
+	reports, err := a.listReports(r.Context(), fromDate, toDate, false)
+	if err != nil {
+		http.Error(w, "Meldungen konnten nicht geladen werden", http.StatusInternalServerError)
+		return
+	}
+
+	deletedReports, err := a.listReports(r.Context(), fromDate, toDate, true)
 	if err != nil {
 		http.Error(w, "Meldungen konnten nicht geladen werden", http.StatusInternalServerError)
 		return
 	}
 
 	a.render(w, "admin_reports.html", ViewData{
-		Title:       "Meldungen",
-		SessionRole: "admin",
-		Reports:     reports,
-		FromDate:    fromDate,
-		ToDate:      toDate,
-		ActivePath:  "/admin/reports",
+		Title:          "Meldungen",
+		SessionRole:    "admin",
+		Reports:        reports,
+		DeletedReports: deletedReports,
+		FromDate:       fromDate,
+		ToDate:         toDate,
+		ActivePath:     "/admin/reports",
 	})
 }
 
@@ -567,7 +578,7 @@ func (a *App) handleAdminReportEditPage(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	species, err := a.listSpecies(r.Context(), false)
+	species, err := a.listSpecies(r.Context(), false, false)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
@@ -588,6 +599,10 @@ func (a *App) handleAdminReportEditPage(w http.ResponseWriter, r *http.Request) 
 func (a *App) handleAdminReportActions(w http.ResponseWriter, r *http.Request) {
 	if strings.HasSuffix(r.URL.Path, "/delete") {
 		a.handleDeleteReport(w, r)
+		return
+	}
+	if strings.HasSuffix(r.URL.Path, "/restore") {
+		a.handleRestoreReport(w, r)
 		return
 	}
 	a.handleUpdateReport(w, r)
@@ -616,7 +631,7 @@ func (a *App) handleUpdateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	species, err := a.listSpecies(r.Context(), false)
+	species, err := a.listSpecies(r.Context(), false, false)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
@@ -632,7 +647,7 @@ func (a *App) handleUpdateReport(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback()
 
 	now := time.Now().In(a.tz).Format(time.RFC3339)
-	_, err = tx.ExecContext(ctx, `UPDATE reports SET report_date=?, report_time=?, period=?, reporter_name=?, other_species_text=?, notes=?, updated_at=? WHERE id=?`,
+	_, err = tx.ExecContext(ctx, `UPDATE reports SET report_date=?, report_time=?, period=?, reporter_name=?, other_species_text=?, notes=?, updated_at=? WHERE id=? AND deleted_at IS NULL`,
 		reportDate, reportTime, period, reporter, otherSpecies, notes, now, id)
 	if err != nil {
 		http.Error(w, "Speichern fehlgeschlagen", http.StatusInternalServerError)
@@ -691,7 +706,8 @@ func (a *App) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	_, err = a.db.ExecContext(ctx, "DELETE FROM reports WHERE id = ?", id)
+	now := time.Now().In(a.tz).Format(time.RFC3339)
+	_, err = a.db.ExecContext(ctx, "UPDATE reports SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", now, now, id)
 	if err != nil {
 		http.Error(w, "Löschen fehlgeschlagen", http.StatusInternalServerError)
 		return
@@ -699,17 +715,41 @@ func (a *App) handleDeleteReport(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, "/admin/reports")
 }
 
+func (a *App) handleRestoreReport(w http.ResponseWriter, r *http.Request) {
+	id, err := parseIDFromPath(strings.TrimSuffix(r.URL.Path, "/restore"), "/admin/reports/")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	now := time.Now().In(a.tz).Format(time.RFC3339)
+	_, err = a.db.ExecContext(ctx, "UPDATE reports SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL", now, id)
+	if err != nil {
+		http.Error(w, "Wiederherstellen fehlgeschlagen", http.StatusInternalServerError)
+		return
+	}
+	redirect(w, r, "/admin/reports")
+}
+
 func (a *App) handleSpeciesPage(w http.ResponseWriter, r *http.Request) {
-	species, err := a.listSpecies(r.Context(), false)
+	species, err := a.listSpecies(r.Context(), false, false)
+	if err != nil {
+		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
+		return
+	}
+
+	deletedSpecies, err := a.listSpecies(r.Context(), false, true)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
 	}
 	a.render(w, "admin_species.html", ViewData{
-		Title:       "Arten verwalten",
-		SessionRole: "admin",
-		Species:     species,
-		ActivePath:  "/admin/species",
+		Title:          "Arten verwalten",
+		SessionRole:    "admin",
+		Species:        species,
+		DeletedSpecies: deletedSpecies,
+		ActivePath:     "/admin/species",
 	})
 }
 
@@ -756,6 +796,10 @@ func (a *App) handleSpeciesActions(w http.ResponseWriter, r *http.Request) {
 		a.handleDeleteSpecies(w, r)
 		return
 	}
+	if strings.HasSuffix(r.URL.Path, "/restore") {
+		a.handleRestoreSpecies(w, r)
+		return
+	}
 	a.handleUpdateSpecies(w, r)
 }
 
@@ -781,7 +825,7 @@ func (a *App) handleUpdateSpecies(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(a.tz).Format(time.RFC3339)
 	_, err = a.db.ExecContext(ctx, `UPDATE species
 		SET name=?, active=?, collect_pairs=?, collect_males=?, collect_females=?, collect_unknown=?, sort_order=?, updated_at=?
-		WHERE id=?`,
+		WHERE id=? AND deleted_at IS NULL`,
 		name,
 		checkbox(r, "active"),
 		checkbox(r, "collect_pairs"),
@@ -807,9 +851,27 @@ func (a *App) handleDeleteSpecies(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	_, err = a.db.ExecContext(ctx, "DELETE FROM species WHERE id = ?", id)
+	now := time.Now().In(a.tz).Format(time.RFC3339)
+	_, err = a.db.ExecContext(ctx, "UPDATE species SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL", now, now, id)
 	if err != nil {
-		http.Error(w, "Art kann nicht gelöscht werden, wenn sie bereits in Meldungen verwendet wurde", http.StatusBadRequest)
+		http.Error(w, "Art konnte nicht gelöscht werden", http.StatusBadRequest)
+		return
+	}
+	redirect(w, r, "/admin/species")
+}
+
+func (a *App) handleRestoreSpecies(w http.ResponseWriter, r *http.Request) {
+	id, err := parseIDFromPath(strings.TrimSuffix(r.URL.Path, "/restore"), "/admin/species/")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	now := time.Now().In(a.tz).Format(time.RFC3339)
+	_, err = a.db.ExecContext(ctx, "UPDATE species SET deleted_at = NULL, updated_at = ? WHERE id = ? AND deleted_at IS NOT NULL", now, id)
+	if err != nil {
+		http.Error(w, "Art konnte nicht wiederhergestellt werden", http.StatusInternalServerError)
 		return
 	}
 	redirect(w, r, "/admin/species")
@@ -819,13 +881,13 @@ func (a *App) handleCSVExport(w http.ResponseWriter, r *http.Request) {
 	fromDate := strings.TrimSpace(r.URL.Query().Get("from"))
 	toDate := strings.TrimSpace(r.URL.Query().Get("to"))
 
-	species, err := a.listSpecies(r.Context(), false)
+	species, err := a.listSpecies(r.Context(), false, false)
 	if err != nil {
 		http.Error(w, "Arten konnten nicht geladen werden", http.StatusInternalServerError)
 		return
 	}
 
-	reports, err := a.listReports(r.Context(), fromDate, toDate)
+	reports, err := a.listReports(r.Context(), fromDate, toDate, false)
 	if err != nil {
 		http.Error(w, "Meldungen konnten nicht geladen werden", http.StatusInternalServerError)
 		return
@@ -1030,13 +1092,18 @@ func randomToken(size int) (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-func (a *App) listSpecies(ctx context.Context, onlyActive bool) ([]Species, error) {
+func (a *App) listSpecies(ctx context.Context, onlyActive bool, onlyDeleted bool) ([]Species, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	query := `SELECT id, name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order
-		FROM species`
+	query := `SELECT id, name, active, collect_pairs, collect_males, collect_females, collect_unknown, sort_order, COALESCE(deleted_at, '')
+		FROM species WHERE 1=1`
+	if onlyDeleted {
+		query += " AND deleted_at IS NOT NULL"
+	} else {
+		query += " AND deleted_at IS NULL"
+	}
 	if onlyActive {
-		query += " WHERE active = 1"
+		query += " AND active = 1"
 	}
 	query += " ORDER BY sort_order ASC, name ASC"
 
@@ -1049,7 +1116,7 @@ func (a *App) listSpecies(ctx context.Context, onlyActive bool) ([]Species, erro
 	items := make([]Species, 0)
 	for rows.Next() {
 		var s Species
-		if err := rows.Scan(&s.ID, &s.Name, &s.Active, &s.CollectPairs, &s.CollectMales, &s.CollectFemales, &s.CollectUnknown, &s.SortOrder); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.Active, &s.CollectPairs, &s.CollectMales, &s.CollectFemales, &s.CollectUnknown, &s.SortOrder, &s.DeletedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, s)
@@ -1057,12 +1124,17 @@ func (a *App) listSpecies(ctx context.Context, onlyActive bool) ([]Species, erro
 	return items, rows.Err()
 }
 
-func (a *App) listReports(ctx context.Context, fromDate, toDate string) ([]Report, error) {
+func (a *App) listReports(ctx context.Context, fromDate, toDate string, onlyDeleted bool) ([]Report, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	query := `SELECT id, report_date, report_time, period, reporter_name, COALESCE(other_species_text, ''), COALESCE(notes, ''), created_at, updated_at
+	query := `SELECT id, report_date, report_time, period, reporter_name, COALESCE(other_species_text, ''), COALESCE(notes, ''), created_at, updated_at, COALESCE(deleted_at, '')
 		FROM reports WHERE 1=1`
 	args := []any{}
+	if onlyDeleted {
+		query += " AND deleted_at IS NOT NULL"
+	} else {
+		query += " AND deleted_at IS NULL"
+	}
 	if fromDate != "" {
 		query += " AND report_date >= ?"
 		args = append(args, fromDate)
@@ -1082,7 +1154,7 @@ func (a *App) listReports(ctx context.Context, fromDate, toDate string) ([]Repor
 	reports := make([]Report, 0)
 	for rows.Next() {
 		var rep Report
-		if err := rows.Scan(&rep.ID, &rep.ReportDate, &rep.ReportTime, &rep.Period, &rep.ReporterName, &rep.OtherSpeciesText, &rep.Notes, &rep.CreatedAt, &rep.UpdatedAt); err != nil {
+		if err := rows.Scan(&rep.ID, &rep.ReportDate, &rep.ReportTime, &rep.Period, &rep.ReporterName, &rep.OtherSpeciesText, &rep.Notes, &rep.CreatedAt, &rep.UpdatedAt, &rep.DeletedAt); err != nil {
 			return nil, err
 		}
 		reports = append(reports, rep)
@@ -1094,9 +1166,9 @@ func (a *App) getReportWithCounts(ctx context.Context, id int64) (Report, map[in
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	var rep Report
-	err := a.db.QueryRowContext(ctx, `SELECT id, report_date, report_time, period, reporter_name, COALESCE(other_species_text, ''), COALESCE(notes, ''), created_at, updated_at
-		FROM reports WHERE id = ?`, id).
-		Scan(&rep.ID, &rep.ReportDate, &rep.ReportTime, &rep.Period, &rep.ReporterName, &rep.OtherSpeciesText, &rep.Notes, &rep.CreatedAt, &rep.UpdatedAt)
+	err := a.db.QueryRowContext(ctx, `SELECT id, report_date, report_time, period, reporter_name, COALESCE(other_species_text, ''), COALESCE(notes, ''), created_at, updated_at, COALESCE(deleted_at, '')
+		FROM reports WHERE id = ? AND deleted_at IS NULL`, id).
+		Scan(&rep.ID, &rep.ReportDate, &rep.ReportTime, &rep.Period, &rep.ReporterName, &rep.OtherSpeciesText, &rep.Notes, &rep.CreatedAt, &rep.UpdatedAt, &rep.DeletedAt)
 	if err != nil {
 		return Report{}, nil, err
 	}
@@ -1145,7 +1217,7 @@ func runMigrations(dbPath string) error {
 
 func seedInitialData(db *sql.DB, tz *time.Location) error {
 	var count int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM species`).Scan(&count); err != nil {
+	if err := db.QueryRow(`SELECT COUNT(*) FROM species WHERE deleted_at IS NULL`).Scan(&count); err != nil {
 		return err
 	}
 	if count > 0 {

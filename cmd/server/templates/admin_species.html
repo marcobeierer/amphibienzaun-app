@@ -69,12 +69,33 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <button class="btn-primary" type="submit">Aktualisieren</button>
-            <button class="btn-danger" formaction="/admin/species/{{.ID}}/delete" onclick="return confirm('Art wirklich löschen?');" type="submit">Löschen</button>
+            <button class="btn-danger" formaction="/admin/species/{{.ID}}/delete" onclick="return confirm('Art ins Archiv verschieben?');" type="submit">Archivieren</button>
           </div>
         </form>
       </article>
       {{else}}
       <p class="text-stone-600">Keine Arten vorhanden.</p>
+      {{end}}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="font-serif text-xl font-semibold">Archivierte Arten</h2>
+      <div class="mt-3 space-y-3">
+      {{range .DeletedSpecies}}
+      <article class="rounded-xl border border-stone-200 bg-stone-50/70 p-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-medium">{{.Name}}</p>
+            <p class="text-sm text-stone-600">Sortierung: {{.SortOrder}}</p>
+          </div>
+          <form method="post" action="/admin/species/{{.ID}}/restore">
+            <button class="btn-secondary" type="submit">Wiederherstellen</button>
+          </form>
+        </div>
+      </article>
+      {{else}}
+      <p class="text-stone-600">Keine archivierten Arten.</p>
       {{end}}
       </div>
     </section>

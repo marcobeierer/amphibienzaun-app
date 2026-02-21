@@ -39,6 +39,11 @@ Frontend-Assets:
 - Beim Start führt der Server automatisch `up` aus.
 - Initiale Migration: `cmd/server/migrations/000001_init.up.sql`.
 
+## Soft Delete
+
+- Löschaktionen im Admin-Bereich archivieren Datensätze per Soft Delete.
+- Archivierte Meldungen und Arten können im jeweiligen Admin-Bereich wiederhergestellt werden.
+
 Login-Seiten:
 
 - Formular: `http://localhost:8080/login`
