@@ -82,6 +82,108 @@ func slugify(input string) string {
 	return v
 }
 
+func formatDateCH(raw string) string {
+	t, err := time.Parse("2006-01-02", raw)
+	if err != nil {
+		return raw
+	}
+	return t.Format("02.01.2006")
+}
+
+func normalizeChartMode(raw string) string {
+	switch strings.TrimSpace(raw) {
+	case "individuals":
+		return "individuals"
+	case "pairs_as_two":
+		return "pairs_as_two"
+	default:
+		return "counted"
+	}
+}
+
+func chartModeLabel(mode string) string {
+	switch mode {
+	case "individuals":
+		return "nur Einzeltiere (Männchen + Weibchen + Unbestimmt)"
+	case "pairs_as_two":
+		return "Paare als 2 Tiere"
+	default:
+		return "alle erfassten Felder"
+	}
+}
+
+func buildAmphibianTrendChart(totals []AmphibianTrendTotal, mode string) AmphibianTrendChart {
+	mode = normalizeChartMode(mode)
+	chart := AmphibianTrendChart{
+		Width:      960,
+		Height:     280,
+		PlotLeft:   40,
+		PlotRight:  940,
+		PlotTop:    20,
+		PlotBottom: 244,
+		ModeLabel:  chartModeLabel(mode),
+	}
+	if len(totals) == 0 {
+		return chart
+	}
+
+	maxTotal := 0
+	sumTotal := 0
+	dayTotals := make([]int, 0, len(totals))
+	for _, item := range totals {
+		dayTotal := item.Pairs + item.Males + item.Females + item.Unknown
+		if mode == "individuals" {
+			dayTotal = item.Males + item.Females + item.Unknown
+		}
+		if mode == "pairs_as_two" {
+			dayTotal = (item.Pairs * 2) + item.Males + item.Females + item.Unknown
+		}
+		dayTotals = append(dayTotals, dayTotal)
+		sumTotal += dayTotal
+		if dayTotal > maxTotal {
+			maxTotal = dayTotal
+		}
+	}
+
+	plotWidth := chart.PlotRight - chart.PlotLeft
+	plotHeight := chart.PlotBottom - chart.PlotTop
+	points := make([]AmphibianTrendChartPoint, 0, len(totals))
+	polyParts := make([]string, 0, len(totals))
+
+	for idx, item := range totals {
+		dayTotal := dayTotals[idx]
+		x := chart.PlotLeft
+		if len(totals) > 1 {
+			x = chart.PlotLeft + (idx*plotWidth)/(len(totals)-1)
+		} else {
+			x = chart.PlotLeft + plotWidth/2
+		}
+
+		y := chart.PlotBottom
+		if maxTotal > 0 {
+			y = chart.PlotBottom - (dayTotal*plotHeight)/maxTotal
+		}
+
+		point := AmphibianTrendChartPoint{
+			DateCH: formatDateCH(item.ReportDate),
+			Total:  dayTotal,
+			X:      x,
+			Y:      y,
+		}
+		points = append(points, point)
+		polyParts = append(polyParts, fmt.Sprintf("%d,%d", x, y))
+	}
+
+	chart.Points = points
+	chart.PolylinePoints = strings.Join(polyParts, " ")
+	chart.MaxTotal = maxTotal
+	chart.TotalReports = len(totals)
+	chart.TotalFound = sumTotal
+	chart.FirstDateCH = points[0].DateCH
+	chart.LastDateCH = points[len(points)-1].DateCH
+	return chart
+}
+
 func randomToken(size int) (string, error) {
 	b := make([]byte, size)
 	if _, err := rand.Read(b); err != nil {

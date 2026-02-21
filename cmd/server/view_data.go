@@ -22,4 +22,38 @@ type ViewData struct {
 	SubmitLabel    string
 	ActivePath     string
 	AdditionalHint string
+	TrendChart     AmphibianTrendChart
+	ChartMode      string
+}
+
+type AmphibianTrendTotal struct {
+	ReportDate string
+	Pairs      int
+	Males      int
+	Females    int
+	Unknown    int
+}
+
+type AmphibianTrendChart struct {
+	Width          int
+	Height         int
+	PlotLeft       int
+	PlotRight      int
+	PlotTop        int
+	PlotBottom     int
+	PolylinePoints string
+	MaxTotal       int
+	TotalReports   int
+	TotalFound     int
+	FirstDateCH    string
+	LastDateCH     string
+	ModeLabel      string
+	Points         []AmphibianTrendChartPoint
+}
+
+type AmphibianTrendChartPoint struct {
+	DateCH string
+	Total  int
+	X      int
+	Y      int
 }

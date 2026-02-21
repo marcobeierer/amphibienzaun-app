@@ -44,6 +44,15 @@ Frontend-Assets:
 - Löschaktionen im Admin-Bereich archivieren Datensätze per Soft Delete.
 - Archivierte Meldungen und Arten können im jeweiligen Admin-Bereich wiederhergestellt werden.
 
+## Offline-Unterstützung (PWA)
+
+- Die App registriert einen Service Worker und kann als Web-App installiert werden.
+- Wenn beim Absenden einer Meldung keine Internetverbindung besteht, wird sie lokal gespeichert und als "Nicht hochgeladene Meldung" angezeigt.
+- Diese lokal gespeicherten Meldungen können später per Button manuell auf den Server hochgeladen werden.
+- Bei erfolgreichem Upload erscheint eine Erfolgsmeldung; nach dem letzten Upload wird angezeigt, dass alle lokal gespeicherten Meldungen hochgeladen wurden.
+- Beim Installieren werden folgende Ressourcen direkt vorab gecacht: `/`, `/login`, `/admin/login`, `/static/app.css`, `/static/app.js`, `/manifest.webmanifest`.
+- Weitere GET-Ressourcen werden beim ersten erfolgreichen Laden dynamisch in den Cache übernommen und sind danach offline verfügbar.
+
 Login-Seiten:
 
 - Formular: `http://localhost:8080/login`
