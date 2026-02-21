@@ -42,6 +42,7 @@
         <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
         <a class="{{if eq .ActivePath "/admin/reports"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/reports">Meldungen</a>
         <a class="{{if eq .ActivePath "/admin/species"}}btn-primary{{else}}btn-secondary{{end}}" href="/admin/species">Arten</a>
+        <a class="btn-secondary" href="/admin/database.sqlite3" hx-boost="false">DB herunterladen</a>
         {{template "logout_button" .}}
       </nav>
     </div>

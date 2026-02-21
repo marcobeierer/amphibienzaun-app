@@ -2,10 +2,33 @@ package main
 
 import (
 	"encoding/csv"
+	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 )
+
+func (qq *App) handleDatabaseDownload(rw http.ResponseWriter, req *http.Request) {
+	file, err := os.Open(qq.sqlitePath)
+	if err != nil {
+		http.Error(rw, "Datenbank konnte nicht geöffnet werden", http.StatusInternalServerError)
+		return
+	}
+	defer file.Close()
+
+	stat, err := file.Stat()
+	if err != nil {
+		http.Error(rw, "Datenbank konnte nicht gelesen werden", http.StatusInternalServerError)
+		return
+	}
+
+	filename := fmt.Sprintf("%s_%s.sqlite3", slugify(qq.siteName), time.Now().In(qq.tz).Format("2006-01-02"))
+	rw.Header().Set("Content-Type", "application/octet-stream")
+	rw.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename=%q`, filename))
+	http.ServeContent(rw, req, filename, stat.ModTime(), file)
+}
 
 func (qq *App) handleCSVExport(rw http.ResponseWriter, req *http.Request) {
 	fromDate := strings.TrimSpace(req.URL.Query().Get("from"))

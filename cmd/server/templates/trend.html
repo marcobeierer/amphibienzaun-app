@@ -36,14 +36,14 @@
             {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
           {{end}}
           <div class="flex items-end gap-2">
-            <select class="input h-9 min-h-9 w-auto py-1 text-sm" id="trend_value" name="trend_value" aria-label="Messwert">
+            <select class="input h-8 min-h-8 w-auto py-0.5 text-xs" id="trend_value" name="trend_value" aria-label="Messwert">
               <option value="all" {{if eq .TrendValue "all"}}selected{{end}}>Alle</option>
               <option value="pairs" {{if eq .TrendValue "pairs"}}selected{{end}}>Paare</option>
               <option value="males" {{if eq .TrendValue "males"}}selected{{end}}>Männchen</option>
               <option value="females" {{if eq .TrendValue "females"}}selected{{end}}>Weibchen</option>
               <option value="unknown" {{if eq .TrendValue "unknown"}}selected{{end}}>Unbestimmt</option>
             </select>
-            <button class="btn-secondary h-9 px-3 py-1 text-xs" type="submit">Wert anwenden</button>
+            <button class="btn-secondary h-9 px-3 py-1 text-xs" type="submit">Anwenden</button>
           </div>
         </form>
 

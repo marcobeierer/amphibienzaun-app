@@ -327,6 +327,21 @@ func randomToken(size int) (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
+func ensureSQLite3Path(path string) string {
+	trimmed := strings.TrimSpace(path)
+	if trimmed == "" {
+		return ""
+	}
+	ext := filepath.Ext(trimmed)
+	if strings.EqualFold(ext, ".sqlite3") {
+		return trimmed
+	}
+	if ext == "" {
+		return trimmed + ".sqlite3"
+	}
+	return strings.TrimSuffix(trimmed, ext) + ".sqlite3"
+}
+
 func runMigrations(dbPath string) error {
 	absPath, err := filepath.Abs(dbPath)
 	if err != nil {

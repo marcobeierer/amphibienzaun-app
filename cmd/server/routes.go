@@ -28,6 +28,7 @@ func (qq *App) registerRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /admin/species/", qq.requireAdmin(qq.handleSpeciesActions))
 
 	mux.HandleFunc("GET /admin/export.csv", qq.requireAdmin(qq.handleCSVExport))
+	mux.HandleFunc("GET /admin/database.sqlite3", qq.requireAdmin(qq.handleDatabaseDownload))
 
 	mux.HandleFunc("GET /favicon.ico", func(rw http.ResponseWriter, req *http.Request) {
 		http.Redirect(rw, req, "/static/frog-icon.svg", http.StatusMovedPermanently)

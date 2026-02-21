@@ -30,6 +30,7 @@ type App struct {
 	staticHandler http.Handler
 	formPassword  string
 	adminPassword string
+	sqlitePath    string
 	siteName      string
 	tz            *time.Location
 	cookieSecure  bool
@@ -54,8 +55,9 @@ func main() {
 
 	dbPath := strings.TrimSpace(os.Getenv("SQLITE_PATH"))
 	if dbPath == "" {
-		dbPath = "data/app.db"
+		dbPath = "data/app.sqlite3"
 	}
+	dbPath = ensureSQLite3Path(dbPath)
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		log.Fatalf("Datenverzeichnis konnte nicht erstellt werden: %v", err)
 	}
@@ -90,6 +92,7 @@ func main() {
 		staticHandler: http.StripPrefix("/static/", http.FileServer(http.FS(staticFS))),
 		formPassword:  formPassword,
 		adminPassword: adminPassword,
+		sqlitePath:    dbPath,
 		siteName:      siteName,
 		tz:            tz,
 		cookieSecure:  strings.EqualFold(strings.TrimSpace(os.Getenv("COOKIE_SECURE")), "true"),
