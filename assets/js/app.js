@@ -3,6 +3,7 @@ import htmx from "htmx.org";
 window.htmx = htmx;
 
 const OFFLINE_REPORTS_KEY = "offline-report-queue-v1";
+let offlineUploadStatus = null;
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -60,16 +61,26 @@ function replaceReportFormWithOfflineSaved() {
     '<section class="rounded-xl border border-amber-300 bg-amber-50 p-4"><h2 class="font-serif text-xl font-semibold text-amber-900">Meldung lokal gespeichert</h2><p class="mt-1 text-sm text-amber-800">Die Meldung wurde wegen fehlender Internetverbindung nicht hochgeladen und ist in der Liste \"Nicht hochgeladene Meldungen\" verfügbar.</p><a class="btn-primary mt-3" href="/">Neue Meldung erfassen</a></section>';
 }
 
-function setOfflineUploadMessage(kind, text) {
+function renderOfflineUploadMessage() {
   const target = document.querySelector("#offline-upload-message");
   if (!target) return;
 
+  if (!offlineUploadStatus || !offlineUploadStatus.text) {
+    target.innerHTML = "";
+    return;
+  }
+
   const style =
-    kind === "error"
+    offlineUploadStatus.kind === "error"
       ? "rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-700"
       : "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-800";
 
-  target.innerHTML = `<div class="${style}">${text}</div>`;
+  target.innerHTML = `<div class="${style}">${offlineUploadStatus.text}</div>`;
+}
+
+function setOfflineUploadMessage(kind, text) {
+  offlineUploadStatus = { kind, text };
+  renderOfflineUploadMessage();
 }
 
 function formatSavedAt(value) {
@@ -84,16 +95,17 @@ function formatSavedAt(value) {
 
 function renderOfflineReports() {
   const section = document.querySelector("#offline-upload-section");
-  const message = document.querySelector("#offline-upload-message");
   const list = document.querySelector("#offline-upload-list");
   const template = document.querySelector("#offline-upload-item-template");
   if (!section || !list || !template) return;
+
+  renderOfflineUploadMessage();
 
   const reports = readOfflineReports();
   list.innerHTML = "";
 
   if (!reports.length) {
-    const hasMessage = Boolean(message?.textContent?.trim());
+    const hasMessage = Boolean(offlineUploadStatus?.text?.trim());
     if (hasMessage) {
       section.classList.remove("hidden");
       list.innerHTML =
@@ -150,6 +162,7 @@ async function uploadOfflineReport(id, button) {
 
   const report = readOfflineReports().find((entry) => entry.id === id);
   if (!report) {
+    setOfflineUploadMessage("success", "Meldung wurde bereits hochgeladen.");
     renderOfflineReports();
     return;
   }
@@ -188,7 +201,6 @@ async function uploadOfflineReport(id, button) {
 function queueReportAndShowOfflineState(form) {
   saveReportOffline(form);
   replaceReportFormWithOfflineSaved();
-  setOfflineUploadMessage("success", "Lokal gespeichert wegen fehlender Internetverbindung. Die Meldung ist in der Liste bereit zum Hochladen.");
   renderOfflineReports();
 }
 

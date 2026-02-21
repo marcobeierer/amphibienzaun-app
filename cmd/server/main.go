@@ -21,7 +21,7 @@ var runtimeFiles embed.FS
 
 const (
 	sessionCookieName = "amphibienzaun_session"
-	sessionDuration   = 24 * time.Hour
+	sessionDuration   = 30 * 24 * time.Hour
 )
 
 type App struct {

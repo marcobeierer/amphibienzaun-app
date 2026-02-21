@@ -21,18 +21,30 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
-  const url = new URL(event.request.url);
-  const isHTTP = url.protocol === "http:" || url.protocol === "https:";
+  let requestURL;
+  try {
+    requestURL = new URL(event.request.url);
+  } catch {
+    return;
+  }
+
+  const isHTTP = requestURL.protocol === "http:" || requestURL.protocol === "https:";
   if (!isHTTP) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const clone = response.clone();
-        caches
-          .open(CACHE)
-          .then((cache) => cache.put(event.request, clone))
-          .catch(() => {});
+        const responseURL = response.url ? new URL(response.url) : requestURL;
+        const canCacheResponse = responseURL.protocol === "http:" || responseURL.protocol === "https:";
+
+        if (canCacheResponse && response.status === 200) {
+          const clone = response.clone();
+          caches
+            .open(CACHE)
+            .then((cache) => cache.put(requestURL.href, clone))
+            .catch(() => {});
+        }
+
         return response;
       })
       .catch(() => caches.match(event.request).then((response) => response || caches.match("/login")))

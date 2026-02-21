@@ -107,6 +107,31 @@ func (qq *App) currentSession(req *http.Request) *Session {
 	return &s
 }
 
+func (qq *App) refreshSession(rw http.ResponseWriter, req *http.Request, sessionID string) {
+	if strings.TrimSpace(sessionID) == "" {
+		return
+	}
+
+	now := time.Now().In(qq.tz)
+	expiresAt := now.Add(sessionDuration)
+
+	ctx, cancel := context.WithTimeout(req.Context(), 3*time.Second)
+	defer cancel()
+	if _, err := qq.db.ExecContext(ctx, "UPDATE sessions SET expires_at = ? WHERE id = ?", expiresAt.Format(time.RFC3339), sessionID); err != nil {
+		return
+	}
+
+	http.SetCookie(rw, &http.Cookie{
+		Name:     sessionCookieName,
+		Value:    sessionID,
+		Path:     "/",
+		HttpOnly: true,
+		Secure:   qq.cookieSecure,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  expiresAt,
+	})
+}
+
 func (qq *App) createSession(rw http.ResponseWriter, role string) error {
 	token, err := randomToken(32)
 	if err != nil {

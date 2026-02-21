@@ -81,6 +81,7 @@ func (qq *App) requireFormOrAdmin(next http.HandlerFunc) http.HandlerFunc {
 			redirect(rw, req, "/login")
 			return
 		}
+		qq.refreshSession(rw, req, session.ID)
 		next(rw, req)
 	}
 }
@@ -92,6 +93,7 @@ func (qq *App) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 			redirect(rw, req, "/admin/login")
 			return
 		}
+		qq.refreshSession(rw, req, session.ID)
 		next(rw, req)
 	}
 }
