@@ -246,6 +246,10 @@ func (qq *App) handleUpdateSpecies(rw http.ResponseWriter, req *http.Request) {
 		http.Error(rw, "Art konnte nicht gespeichert werden", http.StatusBadRequest)
 		return
 	}
+	if isHTMX(req) {
+		qq.renderSpeciesListArea(rw, req, "Art wurde aktualisiert.")
+		return
+	}
 	redirect(rw, req, "/admin/species?success=updated")
 }
 

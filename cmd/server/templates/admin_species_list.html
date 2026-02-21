@@ -19,7 +19,7 @@
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="collect_unknown" {{if .CollectUnknown}}checked{{end}}> Unbestimmt</label>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button class="btn-primary" type="submit">Aktualisieren</button>
+        <button class="btn-primary" type="button" hx-post="/admin/species/{{.ID}}" hx-target="#species-list-area" hx-swap="outerHTML" hx-include="closest form">Aktualisieren</button>
         <button class="btn-danger" formaction="/admin/species/{{.ID}}/delete" onclick="return confirm('Art ins Archiv verschieben?');" type="submit">Archivieren</button>
         <div class="ml-auto flex gap-2">
           <button class="btn-secondary" formaction="/admin/species/{{.ID}}/up" hx-post="/admin/species/{{.ID}}/up" hx-target="#species-list-area" hx-swap="outerHTML" hx-include="closest form" type="submit" title="Nach oben">↑</button>
