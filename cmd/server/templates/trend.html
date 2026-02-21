@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{.Title}}</title>
+  <link rel="icon" href="/static/frog-icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/static/app.css">
   <script defer src="/static/app.js"></script>
@@ -24,87 +25,91 @@
     </div>
   </header>
   <main class="mx-auto max-w-6xl space-y-4 px-4 py-4">
-    <section id="trend-panel" class="panel space-y-3">
-      <h1 class="font-serif text-2xl font-semibold">Amphibien-Trend</h1>
-      <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="from">Von</label>
-          <input class="input" id="from" name="from" type="date" value="{{.FromDate}}">
-        </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="to">Bis</label>
-          <input class="input" id="to" name="to" type="date" value="{{.ToDate}}">
-        </div>
-        {{range .TrendSpecies}}
-          {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
-        {{end}}
-        <input type="hidden" name="trend_value" value="{{.TrendValue}}">
-        <div class="sm:col-span-2">
-          <button class="btn-primary" type="submit">Zeitraum anwenden</button>
-        </div>
-      </form>
-
-      {{if .TrendChart.Lines}}
-      <p class="text-sm text-stone-600">{{.TrendChart.TotalFound}} Funde in {{.TrendChart.TotalReports}} Tagen ({{.TrendChart.FirstDateCH}} bis {{.TrendChart.LastDateCH}}).</p>
-      <p class="text-sm text-stone-600">Messwert: {{.TrendChart.ModeLabel}}.</p>
-      <div class="relative overflow-x-auto rounded-xl border border-stone-200 bg-stone-50 p-2" data-trend-chart>
-        <svg viewBox="0 0 {{.TrendChart.Width}} {{.TrendChart.Height}}" role="img" aria-label="Trend gefundener Amphibien" class="h-72 min-w-[42rem] w-full">
-          <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotBottom}}" x2="{{.TrendChart.PlotRight}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
-          <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotTop}}" x2="{{.TrendChart.PlotLeft}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
-          {{range .TrendChart.Lines}}
-          {{$line := .}}
-          {{if $line.Visible}}
-          <polyline points="{{$line.PolylinePoints}}" fill="none" stroke="{{$line.Color}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
-          {{range $line.Points}}
-          <circle cx="{{.X}}" cy="{{.Y}}" r="4" fill="{{$line.Color}}" stroke="rgb(255 255 255)" stroke-width="1.5" tabindex="0" data-chart-point data-species="{{$line.SpeciesName}}" data-date="{{.DateCH}}" data-value="{{.Total}}" aria-label="{{$line.SpeciesName}}, {{.DateCH}}, {{.Total}}">
-            <title>{{$line.SpeciesName}} - {{.DateCH}}: {{.Total}}</title>
-          </circle>
-          {{end}}
-          {{end}}
-          {{end}}
-          <text x="{{.TrendChart.PlotLeft}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="start" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.FirstDateCH}}</text>
-          <text x="{{.TrendChart.PlotRight}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="end" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.LastDateCH}}</text>
-          <text x="{{.TrendChart.PlotLeft}}" y="12" text-anchor="start" fill="rgb(87 83 78)" font-size="12">Max: {{.TrendChart.MaxTotal}}</text>
-        </svg>
-        <div class="pointer-events-none absolute z-20 hidden rounded-lg border border-stone-300 bg-white/95 px-2 py-1 text-xs text-stone-800 shadow-sm" data-trend-tooltip></div>
-      </div>
-      {{else}}
-      <p class="text-sm text-stone-600">Für den gewählten Zeitraum sind keine Meldungen vorhanden.</p>
-      {{end}}
-
-      <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="space-y-3">
-        <input type="hidden" name="from" value="{{.FromDate}}">
-        <input type="hidden" name="to" value="{{.ToDate}}">
-        {{range .TrendSpecies}}
-          {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
-        {{end}}
-        <div class="flex flex-wrap items-end gap-2">
+    <div id="trend-panel" class="space-y-4">
+      <section class="panel space-y-3">
+        <h1 class="font-serif text-2xl font-semibold">Amphibien-Trend</h1>
+        <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="grid gap-3 sm:grid-cols-2">
           <div>
-            <label class="mb-1 block text-xs font-medium text-stone-700" for="trend_value">Wert</label>
-            <select class="input h-9 min-h-9 py-1 text-sm" id="trend_value" name="trend_value">
+            <label class="mb-1 block text-sm font-medium" for="from">Von</label>
+            <input class="input" id="from" name="from" type="date" value="{{.FromDate}}">
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium" for="to">Bis</label>
+            <input class="input" id="to" name="to" type="date" value="{{.ToDate}}">
+          </div>
+          {{range .TrendSpecies}}
+            {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
+          {{end}}
+          <input type="hidden" name="trend_value" value="{{.TrendValue}}">
+          <div class="sm:col-span-2">
+            <button class="btn-primary" type="submit">Zeitraum anwenden</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel space-y-3">
+        <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="space-y-3">
+          <input type="hidden" name="from" value="{{.FromDate}}">
+          <input type="hidden" name="to" value="{{.ToDate}}">
+          {{range .TrendSpecies}}
+            {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
+          {{end}}
+          <div class="flex flex-wrap items-end gap-2">
+            <select class="input h-9 min-h-9 py-1 text-sm" id="trend_value" name="trend_value" aria-label="Messwert">
               <option value="all" {{if eq .TrendValue "all"}}selected{{end}}>Alle</option>
               <option value="pairs" {{if eq .TrendValue "pairs"}}selected{{end}}>Paare</option>
               <option value="males" {{if eq .TrendValue "males"}}selected{{end}}>Männchen</option>
               <option value="females" {{if eq .TrendValue "females"}}selected{{end}}>Weibchen</option>
               <option value="unknown" {{if eq .TrendValue "unknown"}}selected{{end}}>Unbestimmt</option>
             </select>
+            <button class="btn-secondary h-9 px-3 py-1 text-xs" type="submit">Wert anwenden</button>
           </div>
-          <button class="btn-secondary h-9 px-3 py-1 text-xs" type="submit">Wert anwenden</button>
-        </div>
-      </form>
+        </form>
 
-      <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="flex flex-wrap gap-2">
-        <input type="hidden" name="from" value="{{.FromDate}}">
-        <input type="hidden" name="to" value="{{.ToDate}}">
-        <input type="hidden" name="trend_value" value="{{.TrendValue}}">
-        {{range .TrendSpecies}}
-          {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
+        <form method="get" action="/trend" hx-get="/trend" hx-target="#trend-panel" hx-select="#trend-panel" hx-swap="outerHTML" hx-push-url="true" class="flex flex-wrap gap-2">
+          <input type="hidden" name="from" value="{{.FromDate}}">
+          <input type="hidden" name="to" value="{{.ToDate}}">
+          <input type="hidden" name="trend_value" value="{{.TrendValue}}">
+          {{range .TrendSpecies}}
+            {{if .Selected}}<input type="hidden" name="trend_species" value="{{.ID}}">{{end}}
+          {{end}}
+          {{range .TrendSpecies}}
+          <button class="{{if .Selected}}btn-primary{{else}}btn-secondary{{end}} h-8 px-3 py-1 text-xs" type="submit" name="trend_toggle_species" value="{{.ID}}">{{.Name}}</button>
+          {{end}}
+        </form>
+      </section>
+
+      <section class="panel space-y-3">
+        <h2 class="font-serif text-xl font-semibold">Diagramm</h2>
+        {{if .TrendChart.Lines}}
+        <p class="text-sm text-stone-600">{{.TrendChart.TotalFound}} Funde in {{.TrendChart.TotalReports}} Tagen ({{.TrendChart.FirstDateCH}} bis {{.TrendChart.LastDateCH}}).</p>
+        <p class="text-sm text-stone-600">Messwert: {{.TrendChart.ModeLabel}}.</p>
+        <div class="relative overflow-x-auto rounded-xl border border-stone-200 bg-stone-50 p-2" data-trend-chart>
+          <svg viewBox="0 0 {{.TrendChart.Width}} {{.TrendChart.Height}}" role="img" aria-label="Trend gefundener Amphibien" class="h-72 min-w-[42rem] w-full">
+            <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotBottom}}" x2="{{.TrendChart.PlotRight}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
+            <line x1="{{.TrendChart.PlotLeft}}" y1="{{.TrendChart.PlotTop}}" x2="{{.TrendChart.PlotLeft}}" y2="{{.TrendChart.PlotBottom}}" stroke="rgb(120 113 108)" stroke-width="1"></line>
+            {{range .TrendChart.Lines}}
+            {{$line := .}}
+            {{if $line.Visible}}
+            <polyline points="{{$line.PolylinePoints}}" fill="none" stroke="{{$line.Color}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+            {{range $line.Points}}
+            <circle cx="{{.X}}" cy="{{.Y}}" r="4" fill="{{$line.Color}}" stroke="rgb(255 255 255)" stroke-width="1.5" tabindex="0" data-chart-point data-species="{{$line.SpeciesName}}" data-date="{{.DateCH}}" data-value="{{.Total}}" aria-label="{{$line.SpeciesName}}, {{.DateCH}}, {{.Total}}">
+              <title>{{$line.SpeciesName}} - {{.DateCH}}: {{.Total}}</title>
+            </circle>
+            {{end}}
+            {{end}}
+            {{end}}
+            <text x="{{.TrendChart.PlotLeft}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="start" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.FirstDateCH}}</text>
+            <text x="{{.TrendChart.PlotRight}}" y="{{.TrendChart.Height}}" dominant-baseline="ideographic" text-anchor="end" fill="rgb(87 83 78)" font-size="12">{{.TrendChart.LastDateCH}}</text>
+            <text x="{{.TrendChart.PlotLeft}}" y="12" text-anchor="start" fill="rgb(87 83 78)" font-size="12">Max: {{.TrendChart.MaxTotal}}</text>
+          </svg>
+          <div class="pointer-events-none absolute z-20 hidden rounded-lg border border-stone-300 bg-white/95 px-2 py-1 text-xs text-stone-800 shadow-sm" data-trend-tooltip></div>
+        </div>
+        {{else}}
+        <p class="text-sm text-stone-600">Für den gewählten Zeitraum sind keine Meldungen vorhanden.</p>
         {{end}}
-        {{range .TrendSpecies}}
-        <button class="{{if .Selected}}btn-primary{{else}}btn-secondary{{end}} h-8 px-3 py-1 text-xs" type="submit" name="trend_toggle_species" value="{{.ID}}">{{.Name}}</button>
-        {{end}}
-      </form>
-    </section>
+      </section>
+    </div>
   </main>
 </body>
 </html>

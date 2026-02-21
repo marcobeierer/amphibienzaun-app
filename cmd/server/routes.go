@@ -29,6 +29,9 @@ func (qq *App) registerRoutes(mux *http.ServeMux) {
 
 	mux.HandleFunc("GET /admin/export.csv", qq.requireAdmin(qq.handleCSVExport))
 
+	mux.HandleFunc("GET /favicon.ico", func(rw http.ResponseWriter, req *http.Request) {
+		http.Redirect(rw, req, "/static/frog-icon.svg", http.StatusMovedPermanently)
+	})
 	mux.HandleFunc("GET /manifest.webmanifest", qq.handleManifest)
 	mux.HandleFunc("GET /service-worker.js", qq.handleServiceWorker)
 	mux.Handle("GET /static/", qq.staticHandler)
