@@ -5,11 +5,12 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY assets ./assets
+COPY cmd/server/templates ./cmd/server/templates
 COPY cmd/server/static ./cmd/server/static
 RUN npm run build
 
 
-FROM golang:1.25-alpine AS build
+FROM golang:1.25-bookworm AS build
 WORKDIR /src
 
 ARG TARGETOS=linux
@@ -22,16 +23,18 @@ COPY . .
 COPY --from=frontend-build /src/cmd/server/static/app.css ./cmd/server/static/app.css
 COPY --from=frontend-build /src/cmd/server/static/app.js ./cmd/server/static/app.js
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+RUN CGO_ENABLED=1 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/server ./cmd/server
 
 
-FROM alpine:3.22 AS production
+FROM debian:bookworm-slim AS production
 WORKDIR /app
 
-RUN apk add --no-cache ca-certificates tzdata \
-    && addgroup -S app \
-    && adduser -S -G app app \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app \
+    && useradd --system --gid app --create-home --home-dir /app app \
     && mkdir -p /app/data \
     && chown -R app:app /app
 
@@ -40,7 +43,7 @@ COPY --from=build /out/server /app/server
 USER app
 
 ENV HTTP_ADDR=:8080
-ENV SQLITE_PATH=data/app.db
+ENV SQLITE_PATH=data/app.sqlite3
 ENV COOKIE_SECURE=false
 ENV SITE_NAME="Eigen Spiez"
 

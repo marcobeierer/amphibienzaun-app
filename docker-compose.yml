@@ -2,7 +2,7 @@ services:
   app:
     build:
       context: .
-    image: amphibienzaun-app:latest
+    image: "ghcr.io/marcobeierer/amphibienzaun-app:stable"
     container_name: amphibienzaun-app
     restart: unless-stopped
     ports:

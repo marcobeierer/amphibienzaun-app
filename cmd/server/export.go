@@ -91,7 +91,7 @@ func (qq *App) handleCSVExport(rw http.ResponseWriter, req *http.Request) {
 		}
 		row := []string{
 			strconv.FormatInt(report.ID, 10),
-			report.ReportDate,
+			formatDateCH(report.ReportDate),
 			report.ReportTime,
 			report.Period,
 			report.ReporterName,
