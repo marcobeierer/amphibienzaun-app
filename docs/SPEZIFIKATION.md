@@ -2,7 +2,7 @@
 
 ## 1. Ziel und Rahmen
 
-Die Webanwendung erfasst Amphibienfunde an einem einzelnen Amphibienzaun und stellt die Daten fuer Auswertung (CSV/Excel) bereit.
+Die Webanwendung erfasst Amphibienfunde an einem einzelnen Amphibienzaun und stellt die Daten für die Auswertung (CSV/Excel) bereit.
 
 - Technologie-Stack: Go, Go Templates, HTMX, SQLite
 - Betriebsform: Webanwendung, als PWA installierbar
@@ -12,89 +12,95 @@ Die Webanwendung erfasst Amphibienfunde an einem einzelnen Amphibienzaun und ste
 
 ### 2.1 Datenerfasser
 
-- Koennen Meldungen ueber ein Formular erfassen.
-- Zugriff nur mit eigenem Passwortschutz fuer die Formularerhebung.
+- Können Meldungen über ein Formular erfassen.
+- Zugriff nur mit eigenem Passwortschutz für die Formularerhebung.
 
 ### 2.2 Admin
 
-- Zugriff auf Admin-Bereich (Liste, Bearbeiten, Loeschen, Arten verwalten, CSV-Export).
+- Zugriff auf Admin-Bereich (Liste, Bearbeiten, Löschen, Arten verwalten, CSV-Export).
 - Keine Benutzerverwaltung (kein Benutzerkonto-System).
 - Eigener Passwortschutz, getrennt vom Formular-Passwort.
 
 ### 2.3 Authentifizierung
 
-- Zwei statische Passwoerter aus ENV-Variablen:
-  - `FORM_PASSWORD` fuer Formularerhebung
-  - `ADMIN_PASSWORD` fuer Admin-Bereich
+- Zwei statische Passwörter aus ENV-Variablen:
+  - `FORM_PASSWORD` für Formularerhebung
+  - `ADMIN_PASSWORD` für Admin-Bereich
 - Beide Passwortvergleiche sind **nicht case-sensitive**.
 - Nach erfolgreichem Login wird eine rollenbezogene Session per Cookie gesetzt.
-- Logout entfernt/invalidiert die Session.
+- Logout entfernt oder invalidiert die Session.
 
 Autorisierung:
 
 - Formularrouten akzeptieren `form`- oder `admin`-Session.
 - Adminrouten akzeptieren nur `admin`-Session.
 
-Hinweis: Die Rollen werden ausschliesslich ueber Passwort und Session getrennt, weiterhin ohne Benutzerverwaltung.
+Hinweis: Die Rollen werden ausschliesslich über Passwort und Session getrennt, weiterhin ohne Benutzerverwaltung.
 
 ## 3. Funktionale Anforderungen
 
-## 3.1 Meldung erfassen
+### 3.1 Sprache
 
-Das Erfassungsformular enthaelt:
+- Anwendungssprache ist Deutsch (Schweizer Rechtschreibung).
+- Umlaute werden normal verwendet (z. B. „Meldungen“, „Löschen“, „über“).
+- Keine Internationalisierung (i18n) in V1.
+
+### 3.2 Meldung erfassen
+
+Das Erfassungsformular enthält:
 
 - Datum (Pflicht, vorbelegt mit aktuellem Datum, editierbar)
 - Uhrzeit (Pflicht, vorbelegt mit aktueller Uhrzeit, editierbar)
 - Zeitraum (Pflicht, Auswahl genau: `Morgens` oder `Abends`)
 - Name der meldenden Person (Pflicht)
-- Artenspezifische Zaehldaten (siehe 3.2)
+- Artenspezifische Zähldaten (siehe 3.3)
 - Weitere Arten (Freitextfeld, ohne Geschlechtsdifferenzierung)
 - Bemerkungen (Freitextfeld)
 
 Validierung:
 
 - Numerische Felder: nur Zahlen, keine negativen Werte
-- Pflichtfelder muessen gesetzt sein
+- Pflichtfelder müssen gesetzt sein
 
 Nach erfolgreichem Speichern:
 
 - Erfolgsmeldung anzeigen
-- Formular optional auf sinnvolle Defaults zuruecksetzen
+- Formular optional auf sinnvolle Defaults zurücksetzen
 
-## 3.2 Arten und Felder je Art
+### 3.3 Arten und Felder je Art
 
 Admins definieren die im Formular erhobenen Amphibienarten.
 
-Pro Art kann konfiguriert werden, welche Zaehlfelder angezeigt werden:
+Pro Art kann konfiguriert werden, welche Zählfelder angezeigt werden:
 
 - Anzahl Paare
-- Anzahl Maennchen
+- Anzahl Männchen
 - Anzahl Weibchen
 - Anzahl unbestimmt
 
 Anforderung:
 
 - Nicht jede Art muss alle vier Felder verwenden (z. B. ohne `Paare`).
-- Wenn ein Feld fuer eine Art aktiv ist, wird es im Formular angezeigt und validiert.
+- Wenn ein Feld für eine Art aktiv ist, wird es im Formular angezeigt und validiert.
 
-## 3.3 Admin-Bereich
+### 3.4 Admin-Bereich
 
-Im geschuetzten Admin-Bereich koennen Admins:
+Im geschützten Admin-Bereich können Admins:
 
 - Meldungen als Liste einsehen
 - Meldungen bearbeiten
-- Meldungen loeschen (mit Sicherheitsabfrage)
-- Artenkonfiguration verwalten (Anlegen, Bearbeiten, Loeschen, Feldkonfiguration)
-- CSV-Export mit Zeitfilter ausfuehren
+- Meldungen löschen (mit Sicherheitsabfrage)
+- Artenkonfiguration verwalten (Anlegen, Bearbeiten, Löschen, Feldkonfiguration)
+- CSV-Export mit Zeitfilter ausführen
 
-Normale Datenerfasser koennen Meldungen nicht nachtraeglich bearbeiten.
+Normale Datenerfasser können Meldungen nicht nachträglich bearbeiten.
 
-## 3.4 CSV-Export
+### 3.5 CSV-Export
 
 Der Export bietet:
 
 - Filter nach Zeitraum (`von`/`bis`) in fester Zeitzone `Europe/Zurich`
-- Ausgabe als CSV-Datei fuer Excel
+- Ausgabe als CSV-Datei für Excel
 - Genau **eine Zeile pro Meldung**
 
 CSV-Spalten (V1):
@@ -118,23 +124,23 @@ Hinweis: Da Arten adminseitig konfigurierbar sind, ist die Spaltenmenge dynamisc
 - Schlanke, robuste Anwendung ohne komplexe Infrastruktur
 - SQLite als lokale Persistenz
 - Serverseitiges Rendering mit Go Templates; partielle Updates via HTMX
-- Responsive UI fuer Mobilgeraete (Datenerfassung primaer mobil)
+- Responsive UI für Mobilgeräte (Datenerfassung primär mobil)
 - PWA-installierbar (Manifest + Service Worker)
 
 ## 5. Offline-Verhalten (PWA)
 
-Gewuenscht ist Offline-Erfassung, sofern die Komplexitaet moderat bleibt.
+Offline-Erfassung ist erwünscht, sofern die Komplexität moderat bleibt.
 
 V1-Ansatz (pragmatisch):
 
 - Wenn offline, werden neue Meldungen lokal zwischengespeichert (IndexedDB oder LocalStorage)
 - Sichtbarer Sync-Status pro lokalem Eintrag: `nicht synchronisiert` / `synchronisiert` / `Fehler`
 - Bei wiederhergestellter Verbindung automatische oder manuelle Synchronisation
-- Konfliktstrategie V1: lokale Offline-Meldungen sind immer neue Datensaetze (kein Merge)
+- Konfliktstrategie V1: lokale Offline-Meldungen sind immer neue Datensätze (kein Merge)
 
 Fallback (falls Zeit knapp):
 
-- Zunaechst installierbare PWA ohne Offline-Speichern,
+- Zunächst installierbare PWA ohne Offline-Speichern,
 - danach Erweiterung um Offline-Queue als V1.1.
 
 ## 6. Datenmodell (SQLite, Vorschlag)
@@ -180,57 +186,58 @@ Fallback (falls Zeit knapp):
 `sessions` (optional, falls serverseitige Sessions)
 
 - `id` TEXT PK
+- `role` TEXT NOT NULL CHECK (`form`,`admin`)
 - `created_at` TEXT NOT NULL
 - `expires_at` TEXT NOT NULL
 
 ## 7. Seiten und Routen (V1)
 
 - `GET /login` Login-Seite Formularerhebung
-- `POST /login` Formular-Passwort pruefen, `form`-Session setzen
+- `POST /login` Formular-Passwort prüfen, `form`-Session setzen
 - `GET /admin/login` Login-Seite Admin
-- `POST /admin/login` Admin-Passwort pruefen, `admin`-Session setzen
-- `POST /logout` Session beenden (form/admin)
+- `POST /admin/login` Admin-Passwort prüfen, `admin`-Session setzen
+- `POST /logout` Session beenden (`form`/`admin`)
 - `GET /` Erfassungsformular
 - `POST /reports` Meldung speichern
 - `GET /admin` Admin-Start/Liste
-- `GET /admin/reports` Meldungenliste (filterbar)
+- `GET /admin/reports` Meldungsliste (filterbar)
 - `GET /admin/reports/:id/edit` Bearbeiten-Formular
 - `POST /admin/reports/:id` Update
-- `POST /admin/reports/:id/delete` Loeschen
+- `POST /admin/reports/:id/delete` Löschen
 - `GET /admin/species` Artenliste
 - `POST /admin/species` Art anlegen
 - `POST /admin/species/:id` Art aktualisieren
-- `POST /admin/species/:id/delete` Art loeschen
+- `POST /admin/species/:id/delete` Art löschen
 - `GET /admin/export.csv?from=YYYY-MM-DD&to=YYYY-MM-DD` CSV-Export
 - `GET /manifest.webmanifest` PWA Manifest
 - `GET /service-worker.js` Service Worker
 
-HTMX kann fuer Listen-Refresh, Inline-Edit-Formulare und Feedback-Meldungen genutzt werden.
+HTMX kann für Listen-Refresh, Inline-Edit-Formulare und Feedback-Meldungen genutzt werden.
 
 ## 8. Sicherheits- und Betriebsaspekte
 
-- Passwoerter liegen nur in ENV (kein Hardcoding)
-- Getrennte ENV-Variablen fuer Formular und Admin
-- Case-insensitive Vergleich beider Passwoerter
+- Passwörter liegen nur in ENV (kein Hardcoding)
+- Getrennte ENV-Variablen für Formular und Admin
+- Case-insensitive Vergleich beider Passwörter
 - Session-Cookie: `HttpOnly`, `Secure` (in HTTPS), `SameSite=Lax`
-- Basis-CSRF-Schutz fuer mutierende Requests
+- Basis-CSRF-Schutz für mutierende Requests
 - Eingaben serverseitig validieren, auch wenn Frontend bereits validiert
-- Zeitzone fuer alle Datum/Zeit-Operationen: `Europe/Zurich`
+- Zeitzone für alle Datum/Zeit-Operationen: `Europe/Zurich`
 
 ## 9. Akzeptanzkriterien (MVP)
 
-- Login mit zwei statischen, case-insensitive Passwoertern funktioniert
+- Login mit zwei statischen, case-insensitive Passwörtern funktioniert
 - Formularzugriff funktioniert mit Formular- oder Admin-Session
 - Admin-Bereich ist nur mit Admin-Session erreichbar
-- Datenerfassung mit Pflichtfeldern und non-negativen Zahlen funktioniert
-- Admin kann Meldungen sehen, bearbeiten und loeschen
-- Admin kann Arten und je Art aktive Zaehlfelder konfigurieren
-- CSV-Export liefert eine Zeile pro Meldung im gewaehlten Zeitraum
+- Datenerfassung mit Pflichtfeldern und nicht-negativen Zahlen funktioniert
+- Admin kann Meldungen sehen, bearbeiten und löschen
+- Admin kann Arten und je Art aktive Zählfelder konfigurieren
+- CSV-Export liefert eine Zeile pro Meldung im gewählten Zeitraum
 - Anwendung ist mobil nutzbar und als PWA installierbar
 - Offline-Modus zeigt klar an, welche Meldungen noch nicht synchronisiert sind (wenn Offline-Queue umgesetzt)
 
-## 10. Offene Punkte fuer V1.1 (optional)
+## 10. Offene Punkte für V1.1 (optional)
 
-- Erweiterte Exportformate (zusatzlich Long-Format)
-- Plausibilitaetschecks (z. B. obere Grenzwerte)
-- Audit-Log fuer Aenderungen im Admin-Bereich
+- Erweiterte Exportformate (zusätzlich Long-Format)
+- Plausibilitätschecks (z. B. obere Grenzwerte)
+- Audit-Log für Änderungen im Admin-Bereich
