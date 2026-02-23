@@ -7,6 +7,7 @@ RUN npm ci
 COPY assets ./assets
 COPY cmd/server/templates ./cmd/server/templates
 COPY cmd/server/static ./cmd/server/static
+COPY tailwind.config.js ./tailwind.config.js
 RUN npm run build
 
 
