@@ -19,7 +19,7 @@
 {{define "header_app"}}
   <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
     <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
+      <div class="font-serif text-xl font-semibold">Amphibienzaun-App <span aria-hidden="true">🐸</span></div>
       <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto" hx-boost="true">
         <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
         <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
@@ -37,7 +37,7 @@
 {{define "header_admin"}}
   <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/85 backdrop-blur">
     <div class="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div class="font-serif text-xl font-semibold">Amphibienzaun Admin <span aria-hidden="true">🐸</span></div>
+      <div class="font-serif text-xl font-semibold">Amphibienzaun-App Admin <span aria-hidden="true">🐸</span></div>
       <nav class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <a class="{{if eq .ActivePath "/"}}btn-primary{{else}}btn-secondary{{end}}" href="/">Erfassung</a>
         <a class="{{if eq .ActivePath "/trend"}}btn-primary{{else}}btn-secondary{{end}}" href="/trend">Trend</a>
@@ -53,7 +53,7 @@
 {{define "header_login"}}
   <header>
     <div class="mx-auto flex max-w-6xl justify-center px-4 py-3 text-center">
-      <div class="font-serif text-xl font-semibold">Amphibienzaun <span aria-hidden="true">🐸</span></div>
+      <div class="font-serif text-xl font-semibold">Amphibienzaun-App <span aria-hidden="true">🐸</span></div>
     </div>
   </header>
 {{end}}
