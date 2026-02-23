@@ -3,6 +3,8 @@ import htmx from "htmx.org";
 window.htmx = htmx;
 
 const OFFLINE_REPORTS_KEY = "offline-report-queue-v1";
+const REPORT_FORM_DRAFT_KEY = "report-form-draft-v1";
+const DRAFT_TIMEZONE = "Europe/Zurich";
 let offlineUploadStatus = null;
 
 if ("serviceWorker" in navigator) {
@@ -33,6 +35,121 @@ function readOfflineReports() {
 
 function writeOfflineReports(reports) {
   window.localStorage.setItem(OFFLINE_REPORTS_KEY, JSON.stringify(reports));
+}
+
+function getZurichDayStamp(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: DRAFT_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(date);
+
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+
+  if (!year || !month || !day) return "";
+  return `${year}-${month}-${day}`;
+}
+
+function clearReportFormDraft() {
+  window.localStorage.removeItem(REPORT_FORM_DRAFT_KEY);
+}
+
+function saveReportFormDraft(form) {
+  const draft = {
+    payload: new URLSearchParams(new FormData(form)).toString(),
+    savedAt: new Date().toISOString(),
+    dayStamp: getZurichDayStamp()
+  };
+
+  window.localStorage.setItem(REPORT_FORM_DRAFT_KEY, JSON.stringify(draft));
+}
+
+function readReportFormDraft() {
+  try {
+    const raw = window.localStorage.getItem(REPORT_FORM_DRAFT_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
+      clearReportFormDraft();
+      return null;
+    }
+
+    if (parsed.dayStamp !== getZurichDayStamp()) {
+      clearReportFormDraft();
+      return null;
+    }
+
+    if (typeof parsed.payload !== "string") {
+      clearReportFormDraft();
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    clearReportFormDraft();
+    return null;
+  }
+}
+
+function restoreReportFormDraft(form) {
+  const draft = readReportFormDraft();
+  if (!draft) return;
+
+  const values = new URLSearchParams(draft.payload);
+  values.forEach((value, key) => {
+    const field = form.elements.namedItem(key);
+    if (!field) return;
+
+    if (typeof RadioNodeList !== "undefined" && field instanceof RadioNodeList) {
+      field.value = value;
+      return;
+    }
+
+    if ("value" in field) {
+      field.value = value;
+    }
+  });
+}
+
+function bindReportFormDraftPersistence() {
+  const form = document.querySelector("#report-form");
+  if (!form || form.dataset.draftBound === "1") return;
+
+  form.dataset.draftBound = "1";
+  restoreReportFormDraft(form);
+
+  const saveDraft = () => {
+    saveReportFormDraft(form);
+  };
+
+  form.addEventListener("input", saveDraft);
+  form.addEventListener("change", saveDraft);
+}
+
+function bindReportFormResetButton() {
+  const form = document.querySelector("#report-form");
+  if (!form || form.dataset.resetBound === "1") return;
+
+  const button = form.querySelector("[data-report-reset-button]");
+  if (!button) return;
+
+  form.dataset.resetBound = "1";
+  button.addEventListener("click", () => {
+    const confirmed = window.confirm("Möchtest du das Formular wirklich zurücksetzen? Alle ungespeicherten Eingaben gehen verloren.");
+    if (!confirmed) return;
+
+    form.reset();
+    clearReportFormDraft();
+
+    const response = document.querySelector("#report-response");
+    if (response) {
+      response.innerHTML = "";
+    }
+  });
 }
 
 function saveReportOffline(form) {
@@ -199,6 +316,7 @@ async function uploadOfflineReport(id, button) {
 }
 
 function queueReportAndShowOfflineState(form) {
+  clearReportFormDraft();
   saveReportOffline(form);
   replaceReportFormWithOfflineSaved();
   renderOfflineReports();
@@ -237,6 +355,39 @@ document.body.addEventListener("htmx:sendError", (event) => {
   queueReportAndShowOfflineState(form);
 });
 
+document.body.addEventListener("htmx:afterRequest", (event) => {
+  const detail = event.detail || {};
+  const sourceElement = detail.elt;
+  const requestElement = detail.requestConfig?.elt;
+  const requestPathRaw = detail.requestConfig?.path || detail.pathInfo?.requestPath || "";
+  let requestPath = requestPathRaw;
+  try {
+    requestPath = new URL(requestPathRaw, window.location.origin).pathname;
+  } catch {
+    requestPath = requestPathRaw;
+  }
+  const statusCode = detail.xhr?.status || 0;
+  const isReportSubmit =
+    sourceElement?.id === "report-form" ||
+    requestElement?.id === "report-form" ||
+    sourceElement?.closest?.("#report-form") != null ||
+    requestElement?.closest?.("#report-form") != null ||
+    requestPath.endsWith("/reports");
+
+  if (!isReportSubmit) return;
+  if (statusCode < 200 || statusCode >= 300) return;
+
+  clearReportFormDraft();
+});
+
+document.body.addEventListener("htmx:afterSwap", (event) => {
+  const target = event.detail?.target;
+  if (!target || target.id !== "report-form-container") return;
+  if (target.querySelector("#report-form")) return;
+
+  clearReportFormDraft();
+});
+
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-offline-upload-id]");
   if (!button) return;
@@ -249,6 +400,8 @@ window.addEventListener("online", renderOfflineReports);
 window.addEventListener("offline", renderOfflineReports);
 
 function initOfflineSupport() {
+  bindReportFormDraftPersistence();
+  bindReportFormResetButton();
   bindReportFormOfflineSubmit();
   renderOfflineReports();
 }

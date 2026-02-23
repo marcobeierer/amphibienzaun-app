@@ -45,11 +45,18 @@ Frontend-Assets:
 - Löschaktionen im Admin-Bereich archivieren Datensätze per Soft Delete.
 - Archivierte Meldungen und Arten können im jeweiligen Admin-Bereich wiederhergestellt werden.
 
+## Formular-Entwurf im Browser
+
+- Das Meldeformular speichert Zwischenstände lokal im Browser bei Feldänderungen, damit Eingaben bei Reload oder Seitenwechsel am selben Tag wiederhergestellt werden können.
+- Der Formular-Entwurf wird nach erfolgreichem Speichern oder nach lokalem Offline-Speichern (späteres Hochladen) gelöscht.
+- Veraltete Formular-Entwürfe werden am Folgetag automatisch verworfen und nicht mehr ins Formular geladen.
+
 ## Offline-Unterstützung (PWA)
 
 - Die App registriert einen Service Worker und kann als Web-App installiert werden.
 - Wenn beim Absenden einer Meldung keine Internetverbindung besteht, wird sie lokal gespeichert und als "Nicht hochgeladene Meldung" angezeigt.
 - Diese lokal gespeicherten Meldungen können später per Button manuell auf den Server hochgeladen werden.
+- Die Upload-Warteschlange `offline-report-queue-v1` bleibt dabei unverändert bestehen, bis Meldungen manuell hochgeladen werden.
 - Bei erfolgreichem Upload erscheint eine Erfolgsmeldung; nach dem letzten Upload wird angezeigt, dass alle lokal gespeicherten Meldungen hochgeladen wurden.
 - Beim Installieren werden folgende Ressourcen direkt vorab gecacht: `/`, `/login`, `/admin/login`, `/static/app.css`, `/static/app.js`, `/manifest.webmanifest`.
 - Weitere GET-Ressourcen werden beim ersten erfolgreichen Laden dynamisch in den Cache übernommen und sind danach offline verfügbar.
