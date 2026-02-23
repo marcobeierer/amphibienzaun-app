@@ -25,6 +25,7 @@ npm install
 npm run build
 
 go run ./cmd/server
+SITE_NAME="Beispiel-Erhebungsstelle" FORM_PASSWORD=unsafe-from-pass ADMIN_PASSWORD=unsafe-admin-pass go run ./cmd/server
 ```
 
 Frontend-Assets:
