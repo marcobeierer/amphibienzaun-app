@@ -50,6 +50,8 @@ Frontend-Assets:
 - Das Meldeformular speichert Zwischenstände lokal im Browser bei Feldänderungen, damit Eingaben bei Reload oder Seitenwechsel am selben Tag wiederhergestellt werden können.
 - Der Formular-Entwurf wird nach erfolgreichem Speichern oder nach lokalem Offline-Speichern (späteres Hochladen) gelöscht.
 - Veraltete Formular-Entwürfe werden am Folgetag automatisch verworfen und nicht mehr ins Formular geladen.
+- Der Wert für "Meldende Person" wird zusätzlich separat lokal gespeichert und beim Öffnen des Formulars immer vorausgefüllt.
+- Beim Zurücksetzen des Formulars bleibt die lokal gespeicherte meldende Person erhalten und wird danach direkt wieder eingesetzt.
 
 ## Offline-Unterstützung (PWA)
 

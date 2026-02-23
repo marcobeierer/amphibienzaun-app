@@ -4,6 +4,7 @@ window.htmx = htmx;
 
 const OFFLINE_REPORTS_KEY = "offline-report-queue-v1";
 const REPORT_FORM_DRAFT_KEY = "report-form-draft-v1";
+const REPORTER_NAME_KEY = "reporter-name-v1";
 const DRAFT_TIMEZONE = "Europe/Zurich";
 let offlineUploadStatus = null;
 
@@ -55,6 +56,32 @@ function getZurichDayStamp(date = new Date()) {
 
 function clearReportFormDraft() {
   window.localStorage.removeItem(REPORT_FORM_DRAFT_KEY);
+}
+
+function readReporterName() {
+  const value = window.localStorage.getItem(REPORTER_NAME_KEY);
+  if (!value) return "";
+  return value.trim();
+}
+
+function writeReporterName(value) {
+  const normalized = (value || "").trim();
+  if (!normalized) {
+    window.localStorage.removeItem(REPORTER_NAME_KEY);
+    return;
+  }
+
+  window.localStorage.setItem(REPORTER_NAME_KEY, normalized);
+}
+
+function applyStoredReporterName(form) {
+  const reporterField = form.querySelector("#reporter_name");
+  if (!reporterField) return;
+
+  const reporterName = readReporterName();
+  if (!reporterName) return;
+
+  reporterField.value = reporterName;
 }
 
 function saveReportFormDraft(form) {
@@ -121,6 +148,7 @@ function bindReportFormDraftPersistence() {
 
   form.dataset.draftBound = "1";
   restoreReportFormDraft(form);
+  applyStoredReporterName(form);
 
   const saveDraft = () => {
     saveReportFormDraft(form);
@@ -128,6 +156,16 @@ function bindReportFormDraftPersistence() {
 
   form.addEventListener("input", saveDraft);
   form.addEventListener("change", saveDraft);
+
+  const reporterField = form.querySelector("#reporter_name");
+  if (reporterField) {
+    const persistReporterName = () => {
+      writeReporterName(reporterField.value);
+    };
+
+    reporterField.addEventListener("input", persistReporterName);
+    reporterField.addEventListener("change", persistReporterName);
+  }
 }
 
 function bindReportFormResetButton() {
@@ -144,6 +182,7 @@ function bindReportFormResetButton() {
 
     form.reset();
     clearReportFormDraft();
+    applyStoredReporterName(form);
 
     const response = document.querySelector("#report-response");
     if (response) {
